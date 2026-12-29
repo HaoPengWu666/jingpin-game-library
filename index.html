@@ -579,6 +579,7 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
     var playHref = safeUrl(g.play);
     var videoHref = safeUrl(g.video);
     var homeHref = safeUrl(a.url);
+    var fbOn = g.commentOn !== false; // 作者/收录者可在管理台关闭这款游戏的评论区
     var idText = a.douyinId ? '抖音号 ' + a.douyinId : (a.handle ? '@' + a.handle : '');
     var primary = '';
     if (playHref){
@@ -630,8 +631,10 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
         metaLine +
         (primary ? '<div class="acts">' + primary + '</div>' : '') +
         (sec ? '<div class="acts sec">' + sec + '</div>' : '') +
-        '<button type="button" class="fbbtn" data-fb="' + esc(g.id) + '" aria-expanded="' + (openFb[g.id] ? 'true' : 'false') + '">' + ICON_CHAT + ' 评论<span class="fbc" data-cnt="' + esc(g.id) + '"></span></button>' +
-        '<div class="fb" data-fbp="' + esc(g.id) + '"' + (openFb[g.id] ? '' : ' hidden') + '>' + fbHTML(g.id) + '</div>' +
+        (fbOn
+          ? '<button type="button" class="fbbtn" data-fb="' + esc(g.id) + '" aria-expanded="' + (openFb[g.id] ? 'true' : 'false') + '">' + ICON_CHAT + ' 评论<span class="fbc" data-cnt="' + esc(g.id) + '"></span></button>' +
+            '<div class="fb" data-fbp="' + esc(g.id) + '"' + (openFb[g.id] ? '' : ' hidden') + '>' + fbHTML(g.id) + '</div>'
+          : '') +
       '</div>' +
     '</article>';
   }
