@@ -331,11 +331,16 @@
   var cfg = { repo: '', branch: 'main', token: '', cleared: false };
   try { var c0 = JSON.parse(localStorage.getItem(K_CFG) || 'null'); if (c0) cfg = Object.assign(cfg, c0); } catch(e){}
   // 装在手机 App 里时，APK 自带一份免填配置（线上网页没有这个文件，不会泄露）
+  // APK 自带配置优先：覆盖本地缓存里可能残留的旧令牌（例如旧版 APK 存下的已作废令牌）
   var DEV = window.DEVICE_CFG || null;
-  if (DEV && !cfg.cleared){
-    if (!cfg.repo && DEV.repo) cfg.repo = DEV.repo;
-    if (!cfg.token && DEV.token) cfg.token = DEV.token;
+  if (DEV){
+    if (DEV.repo) cfg.repo = DEV.repo;
     if (DEV.branch) cfg.branch = DEV.branch;
+    if (DEV.token && (cfg.token !== DEV.token || cfg.cleared)){
+      cfg.token = DEV.token;
+      cfg.cleared = false;
+      try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch(e){}
+    }
   }
   var site = clone(SEED_SITE);
   var games;
