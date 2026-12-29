@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5D950">
+<title>管理台 · 精品游戏库</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<style>
+  :root{
+    --paper:#F5D950;--paper-2:#F1E3A0;--card:#FFFDF7;--ink:#17191E;
+    --muted:#5A5120;--accent:#FF4A26;--line:rgba(23,25,30,.16);
+    --ok:#1B6B3A;--okbg:#DFF3E4;--warn:#8A5A00;--warnbg:#FBEBC4;--err:#A3231B;--errbg:#FBE0DC;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;
+    background-image:radial-gradient(rgba(23,25,30,.09) 1px,transparent 1.2px);background-size:22px 22px}
+  a{color:inherit}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:860px;margin:0 auto;padding:16px 16px 80px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 14px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:17px;text-decoration:none}
+  .brand svg,.brand img{display:block;flex:0 0 auto}
+  .brand img{border-radius:50%;background:#F5D950;box-shadow:0 0 0 2px var(--ink);width:34px;height:34px}
+  .pill{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border:2px solid var(--ink);
+    border-radius:999px;background:var(--card);font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
+  .pill:hover{background:var(--ink);color:var(--card)}
+  .card{background:var(--card);border:2px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink);
+    padding:18px;margin-bottom:22px}
+  .card h2{margin:0 0 4px;font-size:17px;font-weight:900;letter-spacing:-.01em}
+  .sub{font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.6}
+  .sub b{color:var(--ink)}
+  details.card{padding:0}
+  details.card summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:900;font-size:15.5px;line-height:1.4}
+  details.card summary::-webkit-details-marker{display:none}
+  details.card summary::after{content:"展开";font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+  details.card[open] summary::after{content:"收起"}
+  details.card .inner{padding:0 18px 18px}
+  .state{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;border-radius:999px;
+    padding:3px 10px;border:1.5px solid var(--ink);background:var(--paper-2)}
+  .state.on{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+  .grid{display:grid;gap:13px}
+  @media(min-width:680px){.grid.two{grid-template-columns:1fr 1fr}.full{grid-column:1/-1}}
+  .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+  label.lb{font-size:13px;font-weight:800}
+  .hint{font-size:12px;color:var(--muted);font-weight:400}
+  input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--ink);
+    border-radius:9px;background:var(--card);color:var(--ink);min-height:48px;width:100%}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+  .filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;
+    border:2px solid var(--ink);border-radius:10px;background:var(--card);font-size:13.5px;font-weight:800;cursor:pointer}
+  .filebtn:hover{background:var(--paper-2)}
+  input::placeholder{color:#6A6147;opacity:1}
+  .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{font:800 14px/1.2 var(--sans);min-height:48px;padding:0 16px;border-radius:11px;
+    border:2px solid var(--ink);cursor:pointer;background:var(--card);color:var(--ink)}
+  button:hover{background:var(--paper-2)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:var(--ink);color:var(--card)}
+  button.primary:hover{background:var(--accent);color:var(--ink)}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;font-weight:400;color:var(--ink)}
+  .check input{width:22px;height:22px;min-height:0;margin-top:1px;flex:0 0 auto;accent-color:var(--ink)}
+  .audit{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+  .audit:empty{display:none}
+  .audit li{font-size:12.5px;font-weight:700;border-radius:8px;padding:6px 9px;line-height:1.45}
+  .audit li.err{background:var(--errbg);color:var(--err)}
+  .audit li.warn{background:var(--warnbg);color:var(--warn)}
+  .audit li.ok{background:var(--okbg);color:var(--ok)}
+  .coverbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .coverbox img{width:120px;aspect-ratio:16/10;object-fit:cover;border:2px solid var(--ink);border-radius:8px;background:var(--paper-2);display:none}
+  .coverbox img.on{display:block}
+  .list{margin-top:4px;display:grid;gap:10px}
+  .item{display:flex;gap:11px;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:10px;background:var(--card)}
+  .item .thumb{width:76px;height:50px;border-radius:6px;border:1.5px solid var(--ink);background:var(--paper-2);
+    object-fit:cover;flex:0 0 auto;display:grid;place-items:center;font-weight:900;font-size:18px;overflow:hidden}
+  .item .thumb img{width:100%;height:100%;object-fit:cover}
+  .item .meta{flex:1;min-width:0}
+  .item .meta b{display:block;font-size:14.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .meta span{display:block;font-size:11.5px;color:var(--muted);line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+  .badge{font-size:10px;font-weight:800;line-height:1.6;padding:0 6px;border-radius:999px;border:1px solid var(--line);background:var(--paper-2);color:var(--muted)}
+  .badge.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+  .badge.warn{background:var(--warnbg);color:var(--warn);border-color:transparent}
+  .item .ops{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .item .ops button{min-height:36px;padding:0 11px;font-size:12px;border-radius:8px}
+  .item .ops button.del{color:var(--err)}
+  .empty{color:var(--muted);font-size:13px;padding:14px 0;text-align:center}
+  .log{margin-top:14px;background:var(--ink);color:#F1E3A0;border-radius:10px;padding:11px 12px;font-family:var(--mono);
+    font-size:11.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;display:none}
+  .log.on{display:block}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);max-width:86vw;
+    background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:999px;font-size:13px;text-align:center;
+    opacity:0;pointer-events:none;transition:all .2s ease;z-index:9}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+  .note{font-size:12px;color:var(--muted);line-height:1.65;margin:10px 0 0}
+  .note code{background:var(--paper-2);border-radius:4px;padding:1px 5px;font-family:var(--mono);font-size:11px}
+  .statusline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .statusline .who{font-size:12px;color:var(--muted)}
+  /* 类型切换 */
+  .seg{display:flex;gap:8px;margin:6px 0 8px}
+  .segbtn{flex:1;min-height:52px;border-radius:12px;background:var(--card);font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .segbtn .ic{font-size:16px;line-height:1}
+  .segbtn.on{background:var(--ink);color:var(--paper)}
+  .segbtn.on:hover{background:var(--ink)}
+  /* 头像 */
+  .ava-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ava-prev{width:64px;height:64px;border-radius:50%;border:2px solid var(--ink);background:var(--paper-2);
+    display:grid;place-items:center;font-weight:900;font-size:20px;overflow:hidden;flex:0 0 auto;color:var(--muted)}
+  .ava-prev img{width:100%;height:100%;object-fit:cover;display:block}
+  /* 更多（可选） */
+  details.more{border:1.5px dashed var(--line);border-radius:10px;padding:0 12px}
+  details.more summary{cursor:pointer;list-style:none;font-size:13px;font-weight:800;color:var(--muted);padding:10px 0}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more summary::before{content:"＋ ";font-weight:900}
+  details.more[open] summary::before{content:"－ "}
+  details.more .morein{padding-bottom:12px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="index.html">
+      <img src="assets/mascot.png" alt="" width="34" height="34">
+      <span>精品游戏库 · 管理台</span>
+    </a>
+    <a class="pill" href="index.html">看站点 →</a>
+  </div>
+
+  <div class="statusline">
+    <span class="state" id="mode-state">本地模式</span>
+    <span class="who" id="mode-who">数据只存在这台设备</span>
+    <button type="button" id="btn-settings" style="min-height:34px;padding:0 12px;font-size:12px;border-radius:999px">连接 GitHub</button>
+  </div>
+
+  <details class="card" id="settings">
+    <summary>连接 GitHub（填一次，以后在手机上直接改线上）</summary>
+    <div class="inner">
+      <p class="sub">用一个只给这个仓库 <b>Contents 读写</b> 权限的令牌。令牌只存在这台设备的本地存储里，不会上链到别处。</p>
+      <div class="grid two">
+        <div class="f">
+          <label class="lb" for="c-repo">仓库 <span class="hint">owner/name</span></label>
+          <input id="c-repo" value="HaoPengWu666/jingpin-game-library" placeholder="HaoPengWu666/jingpin-game-library" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="f">
+          <label class="lb" for="c-branch">分支</label>
+          <input id="c-branch" value="main" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="f full">
+          <label class="lb" for="c-token">GitHub 令牌 <span class="hint">只填一次</span></label>
+          <input id="c-token" type="password" placeholder="github_pat_… 或 ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="row-btns">
+        <button type="button" id="btn-save-cfg">保存设置</button>
+        <button type="button" id="btn-pull">读取线上数据</button>
+        <button type="button" id="btn-clear-cfg">清除令牌</button>
+      </div>
+      <p class="note">怎么拿令牌：GitHub 头像 → Settings → Developer settings → <b>Personal access tokens → Fine-grained tokens</b> → 只选这个仓库 → Permissions 里 <b>Contents</b> 设为 Read and write → 生成后贴进来。令牌过期随时换一个。</p>
+    </div>
+  </details>
+
+  <section class="card" id="form-card">
+    <h2 id="form-title">收录一款游戏</h2>
+
+    <div class="seg" role="group" aria-label="收录类型">
+      <button type="button" class="segbtn on" data-type="play" aria-pressed="true"><span class="ic">▶</span>能直接玩</button>
+      <button type="button" class="segbtn" data-type="video" aria-pressed="false"><span class="ic">◎</span>只有视频</button>
+    </div>
+    <p class="sub" id="type-hint">填一个点开就能玩的链接：抖音小站、B 站 Toy、或者单文件网页。</p>
+
+    <form id="form" autocomplete="off" novalidate>
+      <div class="grid two">
+        <div class="f full">
+          <label class="lb" for="f-link"><span id="f-link-label">游戏链接</span> <span class="hint" id="f-link-hint">必填</span></label>
+          <input id="f-link" placeholder="https://…" autocapitalize="off" spellcheck="false" inputmode="url">
+          <ul class="audit" id="audit-link"></ul>
+        </div>
+        <div class="f">
+          <label class="lb" for="f-title">作品名 <span class="hint">必填</span></label>
+          <input id="f-title" placeholder="例：刚刚好">
+        </div>
+        <div class="f">
+          <label class="lb" for="f-cat">分类 <span class="hint">选一个</span></label>
+          <select id="f-cat">
+            <option>手速手稳</option>
+            <option>反应挑战</option>
+            <option>创意设计</option>
+            <option>解谜动脑</option>
+            <option>休闲其他</option>
+          </select>
+        </div>
+        <div class="f full">
+          <label class="lb" for="f-blurb">一句话介绍 <span class="hint">必填，讲清楚玩什么</span></label>
+          <input id="f-blurb" placeholder="例：点一下，把针停在红缺口里">
+        </div>
+        <div class="f">
+          <label class="lb" for="f-name">作者昵称 <span class="hint">必填</span></label>
+          <input id="f-name" placeholder="例：路人戊">
+        </div>
+        <div class="f">
+          <label class="lb" for="f-douyin">作者抖音号 <span class="hint">必填</span></label>
+          <input id="f-douyin" placeholder="例：1284806040" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="f full">
+          <label class="lb" for="f-avatar-file">作者头像 <span class="hint">从相册选作者头像图片，可不填</span></label>
+          <div class="ava-box">
+            <span class="ava-prev" id="avatar-prev">无</span>
+            <label class="filebtn" for="f-avatar-file">选头像</label>
+            <input id="f-avatar-file" type="file" accept="image/*">
+            <button type="button" id="btn-avatar-clear" style="min-height:36px;font-size:12px;display:none">不要头像</button>
+          </div>
+        </div>
+        <div class="f full">
+          <label class="lb" for="f-cover-file">封面图 <span class="hint">游戏截图，选一张，可不填</span></label>
+          <div class="coverbox">
+            <label class="filebtn" for="f-cover-file">选一张截图</label>
+            <input id="f-cover-file" type="file" accept="image/*">
+            <img id="cover-prev" alt="封面预览" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+            <button type="button" id="btn-cover-clear" style="min-height:36px;font-size:12px;display:none">不要封面</button>
+          </div>
+        </div>
+
+        <details class="more f full">
+          <summary>更多（可不填）</summary>
+          <div class="grid two morein">
+            <div class="f">
+              <label class="lb" for="f-tags">标签 <span class="hint">逗号分隔</span></label>
+              <input id="f-tags" placeholder="手稳, 反应">
+            </div>
+            <div class="f">
+              <label class="lb" for="f-url">作者主页链接 <span class="hint">有就填</span></label>
+              <input id="f-url" placeholder="https://www.douyin.com/user/…" autocapitalize="off" spellcheck="false" inputmode="url">
+              <ul class="audit" id="audit-url"></ul>
+            </div>
+          </div>
+        </details>
+
+        <div class="f full">
+          <label class="check">
+            <input type="checkbox" id="f-checked">
+            <span>我<strong>亲自点开</strong>了上面的链接：没有强制下载/安装、没有跳短链、是作者本人的作品。<span class="hint">（外链不勾不能保存）</span></span>
+          </label>
+        </div>
+        <div class="f full">
+          <label class="check">
+            <input type="checkbox" id="f-consent">
+            <span>作者已经同意收录，并确认了署名；随时可要求下架。<span class="hint">（不勾不能保存）</span></span>
+          </label>
+        </div>
+        <div class="row-btns full">
+          <button type="submit" class="primary" id="btn-submit">加进列表</button>
+          <button type="button" id="btn-cancel" style="display:none">取消修改</button>
+          <button type="button" id="btn-reset">清空表单</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>已收录 <span class="hint" id="list-count"></span></h2>
+    <p class="sub">连上 GitHub 后，点「保存」会自动上传并 1–2 分钟线上生效；没连就用「下载 / 复制」手动覆盖 <code>data/games.js</code>。</p>
+    <div class="list" id="list"></div>
+    <div class="row-btns">
+      <button type="button" class="primary" id="btn-commit">保存到 GitHub</button>
+      <button type="button" id="btn-download">下载 games.js</button>
+      <button type="button" id="btn-copy">复制 games.js</button>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data/games.js"></script>
+<script>
+(function(){
+  var SEED_SITE = window.SITE || {};
+  var SEED_GAMES = (window.GAMES || []).slice();
+  var K_GAMES = 'jgl.games.v1';
+  var K_CFG = 'jgl.cfg.v1';
+  var $ = function(s){ return document.querySelector(s); };
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+  function today(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function toast(msg){
+    var t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove('on'); }, 2200);
+  }
+  function log(msg){
+    var el = $('#log'); el.classList.add('on');
+    el.textContent = (el.textContent ? el.textContent + '\n' : '') + msg;
+    el.scrollTop = el.scrollHeight;
+  }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function extractUrl(s){
+    var m = String(s || '').match(/https?:\/\/[^\s"'<>，,。；;）)】]+/);
+    return m ? m[0] : String(s || '').trim();
+  }
+
+  // ---------- 状态 ----------
+  var cfg = { repo: '', branch: 'main', token: '' };
+  try { var c0 = JSON.parse(localStorage.getItem(K_CFG) || 'null'); if (c0) cfg = Object.assign(cfg, c0); } catch(e){}
+  var site = clone(SEED_SITE);
+  var games;
+  try {
+    var saved = JSON.parse(localStorage.getItem(K_GAMES) || 'null');
+    games = Array.isArray(saved) ? saved : clone(SEED_GAMES);
+  } catch(e){ games = clone(SEED_GAMES); }
+  var editingId = null;
+  var entryType = 'play';
+
+  function saveLocal(){ try { localStorage.setItem(K_GAMES, JSON.stringify(games)); } catch(e){ toast('本地存储满了，删几张封面或连 GitHub'); } }
+  function hasOnline(){ return !!(cfg.repo && cfg.token); }
+  function refreshMode(){
+    var st = $('#mode-state'), who = $('#mode-who');
+    if (hasOnline()){
+      st.textContent = '已连 GitHub'; st.classList.add('on');
+      who.textContent = cfg.repo + ' · 保存后自动上线';
+      $('#btn-submit').textContent = editingId ? '保存修改并上线' : '保存并上线';
+    } else {
+      st.textContent = '本地模式'; st.classList.remove('on');
+      who.textContent = '数据只存在这台设备，连上 GitHub 才能自动上线';
+      $('#btn-submit').textContent = editingId ? '保存修改' : '加进列表';
+    }
+  }
+
+  // ---------- 类型切换 ----------
+  function setType(t){
+    entryType = t;
+    var btns = document.querySelectorAll('.segbtn');
+    for (var i = 0; i < btns.length; i++){
+      var on = btns[i].getAttribute('data-type') === t;
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var isPlay = t === 'play';
+    $('#f-link-label').textContent = isPlay ? '游戏链接' : '抖音视频链接';
+    $('#f-link-hint').textContent = isPlay ? '必填 · 点开就能玩的作品页' : '必填 · 抖音分享里复制的链接，整段贴也行';
+    $('#f-link').placeholder = isPlay ? 'https://…' : 'https://v.douyin.com/…';
+    $('#type-hint').textContent = isPlay
+      ? '填一个点开就能玩的链接：抖音小站、B 站 Toy、或者单文件网页。'
+      : '作者只发了视频、或者暂时只有安装包没法网页玩的：贴视频链接，玩家点「看视频」。';
+    auditInputs();
+  }
+
+  // ---------- 链接检查 ----------
+  var SHORT = ['t.cn','bit.ly','dwz.cn','url.cn','v.douyin.com','b23.tv','tinyurl.com','goo.gl','suo.im','s.id'];
+  var VIDEO_SHORT_OK = ['v.douyin.com','b23.tv'];
+  var SHARE = ['pan.baidu.com','pan.quark.cn','lanzou','123pan.com','aliyundrive.com','alipan.com','weiyun.com','ctfile.com','drive.google.com','mega.nz'];
+  var BADEXT = /\.(apk|exe|msi|bat|cmd|scr|com|pif|zip|rar|7z|tar|gz|dmg|iso|jar|vbs|ps1)(\?|#|$)/i;
+
+  function isLocal(u){ return /^(games|assets)\//.test(u); }
+
+  function auditUrl(raw, kind){
+    var out = [];
+    var u = extractUrl(raw || '');
+    if (!u) return out;
+    if (isLocal(u)){
+      if (/\.\./.test(u) || !/^[A-Za-z0-9_\-.]+(\/[A-Za-z0-9_\-.]+)+$/.test(u)) out.push(['err', '本地路径只能写 games/xxx.html 或 assets/xxx.mp4']);
+      else if (kind === 'play' && !/\.html?$/i.test(u)) out.push(['warn', '本地游戏最好是单个 .html 文件']);
+      else if (kind !== 'play' && !/\.(mp4|webm|mov)$/i.test(u)) out.push(['warn', '本地视频建议用 .mp4']);
+      else out.push(['ok', '本地文件路径格式正确']);
+      return out;
+    }
+    if (/^javascript:|^data:|^file:/i.test(u)){ out.push(['err', '这种链接协议不允许']); return out; }
+    var m = u.match(/^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)/i);
+    if (!m){ out.push(['err', '不是完整网址，要以 https:// 开头']); return out; }
+    var scheme = m[1].toLowerCase(), host = m[2].toLowerCase().split(':')[0];
+    if (scheme !== 'https') out.push([scheme === 'http' ? 'warn' : 'err', scheme === 'http' ? '建议用 https，http 可能被浏览器拦' : '只接受 http/https 链接']);
+    if (BADEXT.test(u)) out.push(['err', '这是安装包 / 压缩包链接，本站不收']);
+    if (SHARE.some(function(d){ return host.indexOf(d) > -1; })) out.push(['err', '网盘链接不收：没法核验里面是什么']);
+    var okVideoShort = kind !== 'play' && VIDEO_SHORT_OK.indexOf(host) > -1;
+    if (!okVideoShort && SHORT.some(function(d){ return host === d || host.indexOf('.' + d) > -1; })){
+      out.push(['err', '短链要先还原成作品页，不要填短链']);
+    }
+    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(host)) out.push(['err', 'IP 地址链接不收']);
+    if (host.indexOf('.') < 0) out.push(['warn', '域名看起来不完整']);
+    if (kind === 'play' && okVideoShort === false && /(douyin\.com|iesdouyin\.com)$/.test(host) && !/\/(video|note)\//.test(u)){
+      out.push(['warn', '抖音链接要确认是作品页（带 /video/ 或小站作品页），不是主页']);
+    }
+    if (kind === 'home' && !/^https:\/\//.test(u)) out.push(['warn', '作者主页建议用 https']);
+    if (!out.length) out.push(['ok', kind === 'play' ? '格式没问题；亲自点开确认能玩再保存' : '格式没问题；打开确认是作者发的视频再保存']);
+    return out;
+  }
+
+  function paintAudit(ulId, raw, kind){
+    var el = document.getElementById(ulId);
+    if (!el) return;
+    var list = auditUrl(raw, kind);
+    el.innerHTML = list.map(function(x){
+      return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>';
+    }).join('');
+  }
+
+  function auditInputs(){
+    paintAudit('audit-link', $('#f-link').value, entryType);
+    paintAudit('audit-url', $('#f-url').value, 'home');
+  }
+
+  function hasBlockingError(){
+    var pairs = [[$('#f-link').value, entryType === 'play' ? 'play' : 'video'], [$('#f-url').value, 'home']];
+    for (var i = 0; i < pairs.length; i++){
+      var list = auditUrl(pairs[i][0], pairs[i][1]);
+      for (var j = 0; j < list.length; j++) if (list[j][0] === 'err') return list[j][1];
+    }
+    return '';
+  }
+
+  // ---------- 图片压缩 ----------
+  function compressImage(file){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onerror = function(){ reject(new Error('读取图片失败')); };
+      fr.onload = function(){
+        var img = new Image();
+        img.onerror = function(){ reject(new Error('这张图片打不开')); };
+        img.onload = function(){
+          var max = 1280, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h){ reject(new Error('图片尺寸不对')); return; }
+          if (w > max){ h = Math.round(h * max / w); w = max; }
+          var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function compressSquare(file, size){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onerror = function(){ reject(new Error('读取图片失败')); };
+      fr.onload = function(){
+        var img = new Image();
+        img.onerror = function(){ reject(new Error('这张图片打不开')); };
+        img.onload = function(){
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h){ reject(new Error('图片尺寸不对')); return; }
+          var side = Math.min(w, h), sx = (w - side) / 2, sy = (h - side) / 2;
+          var cv = document.createElement('canvas'); cv.width = size; cv.height = size;
+          cv.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          resolve(cv.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  // ---------- 封面 ----------
+  var coverDataUrl = '';
+  function showCover(src){
+    var img = $('#cover-prev');
+    img.onerror = function(){ img.classList.remove('on'); };
+    if (src){ img.src = src; img.classList.add('on'); $('#btn-cover-clear').style.display = ''; }
+    else { img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; img.classList.remove('on'); $('#btn-cover-clear').style.display = 'none'; }
+  }
+  $('#f-cover-file').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type)){ toast('请选图片文件'); this.value = ''; return; }
+    if (f.size > 12 * 1024 * 1024){ toast('图片太大了，控制在 12MB 以内'); this.value = ''; return; }
+    compressImage(f).then(function(url){
+      coverDataUrl = url; showCover(url); toast('封面已选好');
+    }, function(err){ toast(err.message || '图片处理失败'); });
+  });
+  $('#btn-cover-clear').addEventListener('click', function(){
+    coverDataUrl = ''; $('#f-cover-file').value = ''; showCover('');
+  });
+
+  // ---------- 头像 ----------
+  var avatarDataUrl = '', avatarKeep = '';
+  function showAvatar(src){
+    var el = $('#avatar-prev');
+    if (src) el.innerHTML = '<img src="' + esc(src) + '" alt="">';
+    else el.textContent = '无';
+    $('#btn-avatar-clear').style.display = src ? '' : 'none';
+  }
+  $('#f-avatar-file').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type)){ toast('请选图片文件'); this.value = ''; return; }
+    if (f.size > 12 * 1024 * 1024){ toast('图片太大了，控制在 12MB 以内'); this.value = ''; return; }
+    compressSquare(f, 240).then(function(url){
+      avatarDataUrl = url; showAvatar(url); toast('头像已选好');
+    }, function(err){ toast(err.message || '图片处理失败'); });
+  });
+  $('#btn-avatar-clear').addEventListener('click', function(){
+    avatarDataUrl = ''; avatarKeep = ''; $('#f-avatar-file').value = ''; showAvatar('');
+  });
+
+  // ---------- 列表 ----------
+  function render(){
+    $('#list-count').textContent = '（' + games.length + ' 款）';
+    if (!games.length){ $('#list').innerHTML = '<div class="empty">还没有收录，上面填第一张卡。</div>'; return; }
+    $('#list').innerHTML = games.map(function(g, i){
+      var a = g.author || {};
+      var badges = '';
+      if (g.verified) badges += '<span class="badge ok">已核验</span>';
+      else badges += '<span class="badge warn">未核验</span>';
+      if (g.play) badges += '<span class="badge">能直接玩</span>';
+      else if (g.video) badges += '<span class="badge">只有视频</span>';
+      if (g.cat) badges += '<span class="badge">' + esc(g.cat) + '</span>';
+      if (g._pendingCover) badges += '<span class="badge warn">封面待上传</span>';
+      if (g._pendingAvatar) badges += '<span class="badge warn">头像待上传</span>';
+      return '<div class="item" data-id="' + esc(g.id) + '">' +
+        '<div class="thumb">' + (g.cover ? '<img src="' + esc(g.cover) + '" alt="">' : esc((g.title || '?').charAt(0))) + '</div>' +
+        '<div class="meta"><b>' + esc(g.title) + '</b>' +
+          '<span>' + esc(a.name || '') + (a.douyinId ? ' · 抖音号 ' + esc(a.douyinId) : '') + '</span>' +
+          '<div class="badges">' + badges + '</div>' +
+        '</div>' +
+        '<div class="ops">' +
+          '<button type="button" data-edit="' + i + '">编辑</button>' +
+          '<button type="button" class="del" data-del="' + i + '">删除</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  // ---------- 表单 ----------
+  function fillForm(g){
+    editingId = g ? g.id : null;
+    $('#form-title').textContent = g ? ('修改《' + g.title + '》') : '收录一款游戏';
+    $('#btn-cancel').style.display = g ? '' : 'none';
+    $('#btn-submit').textContent = g ? (hasOnline() ? '保存修改并上线' : '保存修改') : (hasOnline() ? '保存并上线' : '加进列表');
+    $('#f-title').value = g ? g.title || '' : '';
+    $('#f-blurb').value = g ? g.blurb || '' : '';
+    $('#f-link').value = g ? (g.play || g.video || '') : '';
+    $('#f-name').value = g && g.author ? g.author.name || '' : '';
+    $('#f-douyin').value = g && g.author ? g.author.douyinId || '' : '';
+    $('#f-url').value = g && g.author ? g.author.url || '' : '';
+    $('#f-tags').value = g ? (g.tags || []).join(', ') : '';
+    var cat = g && g.cat ? g.cat : '手速手稳';
+    var sel = $('#f-cat'); var found = false;
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === cat){ sel.selectedIndex = i; found = true; }
+    if (!found){ var o = document.createElement('option'); o.textContent = cat; sel.appendChild(o); sel.value = cat; }
+    $('#f-checked').checked = !!(g && g.verified);
+    $('#f-consent').checked = false;
+    coverDataUrl = '';
+    if (g && g.cover){ showCover(g.cover); } else { showCover(''); }
+    avatarDataUrl = '';
+    avatarKeep = g && g.author ? g.author.avatar || '' : '';
+    showAvatar(avatarKeep);
+    setType(g && !g.play && g.video ? 'video' : 'play');
+    $('#form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetForm(){
+    editingId = null;
+    $('#form').reset();
+    $('#form-title').textContent = '收录一款游戏';
+    $('#btn-cancel').style.display = 'none';
+    coverDataUrl = ''; showCover('');
+    avatarDataUrl = ''; avatarKeep = ''; showAvatar('');
+    setType(entryType);
+    refreshMode();
+    auditInputs();
+  }
+
+  $('#form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var link = extractUrl($('#f-link').value);
+    var title = $('#f-title').value.trim();
+    var blurb = $('#f-blurb').value.trim();
+    var name = $('#f-name').value.trim();
+    var douyin = $('#f-douyin').value.trim().replace(/^@/, '');
+    if (!link){ toast(entryType === 'play' ? '把游戏链接填上' : '把视频链接填上'); return; }
+    if (!title || !blurb || !name || !douyin){ toast('作品名、介绍、作者昵称和抖音号都要填'); return; }
+    var err = hasBlockingError();
+    if (err){ toast('链接有问题：' + err); return; }
+    if (/^https?:/i.test(link) && !$('#f-checked').checked){ toast('先勾上“我亲自点开核对过”'); return; }
+    if (!$('#f-consent').checked){ toast('先勾上“作者已同意收录”'); return; }
+
+    var cover = '';
+    var pendingCover = false;
+    if (coverDataUrl){
+      if (hasOnline()){ pendingCover = true; }        // 上线时再上传
+      else { cover = coverDataUrl; }                  // 本地模式直接内嵌
+    } else if (editingId){
+      var old = games.filter(function(g){ return g.id === editingId; })[0];
+      cover = old && old.cover ? old.cover : '';
+    }
+
+    var oldEntry = editingId ? games.filter(function(g){ return g.id === editingId; })[0] : null;
+    var avatar = avatarKeep;
+    var pendingAvatar = false;
+    if (avatarDataUrl){
+      if (hasOnline()){ pendingAvatar = true; avatar = ''; }
+      else { avatar = avatarDataUrl; }
+    }
+
+    var entry;
+    if (editingId){
+      entry = oldEntry;
+      if (!entry){ resetForm(); return; }
+    } else {
+      entry = { id: 'g' + Date.now(), added: today() };
+      games.push(entry);
+    }
+    entry.title = title;
+    entry.blurb = blurb;
+    if (entryType === 'play'){ entry.play = link; entry.video = ''; }
+    else { entry.video = link; entry.play = ''; }
+    entry.author = {
+      name: name, douyinId: douyin,
+      handle: oldEntry && oldEntry.author ? oldEntry.author.handle || '' : '',
+      avatar: avatar,
+      url: $('#f-url').value.trim()
+    };
+    entry.cat = $('#f-cat').value;
+    entry.tags = $('#f-tags').value.split(/[,，、]/).map(function(s){ return s.trim(); }).filter(Boolean);
+    entry.cover = cover;
+    entry.platform = oldEntry && oldEntry.platform ? oldEntry.platform : (entryType === 'video' ? '抖音视频' : '网页版');
+    entry.verified = $('#f-checked').checked ? today() : '';
+    if (pendingCover){ entry._pendingCover = true; entry._coverDataUrl = coverDataUrl; }
+    else { delete entry._pendingCover; delete entry._coverDataUrl; }
+    if (pendingAvatar){ entry._pendingAvatar = true; entry._avatarDataUrl = avatarDataUrl; }
+    else { delete entry._pendingAvatar; delete entry._avatarDataUrl; }
+
+    saveLocal(); render();
+    var wasEdit = !!editingId;
+    resetForm();
+    if (hasOnline()){ toast('已保存，正在上传到线上…'); commitAll(); }
+    else toast(wasEdit ? '已修改，记得保存' : '已加入，记得保存');
+  });
+
+  $('#btn-reset').addEventListener('click', resetForm);
+  $('#btn-cancel').addEventListener('click', resetForm);
+
+  var segBtns = document.querySelectorAll('.segbtn');
+  for (var si = 0; si < segBtns.length; si++){
+    segBtns[si].addEventListener('click', function(){ setType(this.getAttribute('data-type')); });
+  }
+
+  $('#list').addEventListener('click', function(e){
+    var ed = e.target.closest('[data-edit]');
+    if (ed){
+      var gi = +ed.getAttribute('data-edit');
+      if (games[gi]) fillForm(games[gi]);
+      return;
+    }
+    var del = e.target.closest('[data-del]');
+    if (del){
+      var di = +del.getAttribute('data-del');
+      if (!games[di]) return;
+      var itemEl = del.closest('.item');
+      var delId = itemEl ? itemEl.getAttribute('data-id') : '';
+      if (!confirm('删除《' + games[di].title + '》？' + (hasOnline() ? '会自动从线上撤掉（1–2 分钟生效）。' : '删除后记得保存。'))) return;
+      games.splice(di, 1); saveLocal(); render();
+      if (editingId && editingId === delId) resetForm();
+      if (hasOnline()) commitAll(); else toast('已删除，记得保存');
+    }
+  });
+
+  $('#f-link').addEventListener('input', function(){
+    var v = this.value, u = extractUrl(v);
+    if (u !== v && /https?:\/\//.test(v) && v.length - u.length > 0 && /[\s，,。；;]/.test(v)){
+      this.value = u; toast('已从粘贴内容里提取链接');
+    }
+    auditInputs();
+  });
+  $('#f-url').addEventListener('input', auditInputs);
+  $('#btn-settings').addEventListener('click', function(){ $('#settings').open = true; $('#settings').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+  // ---------- 导出 ----------
+  function buildFile(){
+    var clean = games.map(function(g){
+      var o = {};
+      for (var k in g){ if (k.charAt(0) === '_') continue; o[k] = g[k]; }
+      return o;
+    });
+    return '// 由精品游戏库管理台生成 ' + new Date().toLocaleString('zh-CN') + '\n' +
+      'window.SITE = ' + JSON.stringify(site, null, 2) + ';\n\n' +
+      'window.GAMES = ' + JSON.stringify(clean, null, 2) + ';\n';
+  }
+
+  function downloadText(name, text){
+    if (window.AndroidHost && typeof window.AndroidHost.saveText === 'function'){
+      try { window.AndroidHost.saveText(name, text); return; } catch(e){}
+    }
+    var blob = new Blob([text], { type: 'text/javascript;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 600);
+  }
+
+  $('#btn-download').addEventListener('click', function(){
+    saveLocal();
+    downloadText('games.js', buildFile());
+    toast('已生成 games.js');
+  });
+
+  $('#btn-copy').addEventListener('click', function(){
+    saveLocal();
+    var text = buildFile();
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast('已复制整份 games.js'); }, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea'); ta.value = text;
+      ta.style.position = 'fixed'; ta.style.left = '-999px';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('已复制整份 games.js'); } catch(e){ toast('复制失败，改用下载'); }
+      ta.remove();
+    }
+  });
+
+  // ---------- GitHub ----------
+  function b64Encode(str){
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i += 0x8000){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  }
+  function b64DecodeUtf8(b64){
+    var bin = atob(String(b64).replace(/\s/g, ''));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  function dataUrlToB64(url){ return String(url).split(',')[1] || ''; }
+  function cleanId(id){ return String(id).replace(/[^a-zA-Z0-9_-]/g, ''); }
+
+  function gh(token, method, path, body){
+    var opt = {
+      method: method,
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      }
+    };
+    if (body) opt.body = JSON.stringify(body);
+    return fetch('https://api.github.com/repos/' + cfg.repo + path, opt).then(function(r){
+      return r.text().then(function(t){
+        var d = {};
+        try { d = JSON.parse(t); } catch(e){}
+        if (!r.ok) throw new Error((d.message || ('HTTP ' + r.status)) + ' (' + r.status + ')');
+        return d;
+      });
+    });
+  }
+
+  function ghGetFile(path, token){
+    return gh(token, 'GET', '/contents/' + path + '?ref=' + encodeURIComponent(cfg.branch))
+      .catch(function(err){
+        if (/404|Not Found/i.test(err.message)) return null;
+        throw err;
+      });
+  }
+
+  async function ghPutFile(path, base64, message, token){
+    var existing = await ghGetFile(path, token);
+    var body = { message: message, content: base64, branch: cfg.branch };
+    if (existing && existing.sha) body.sha = existing.sha;
+    return gh(token, 'PUT', '/contents/' + path, body);
+  }
+
+  function saveCfg(){
+    cfg.repo = ($('#c-repo').value.trim() || '').replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+    cfg.branch = $('#c-branch').value.trim() || 'main';
+    cfg.token = $('#c-token').value.trim();
+    try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch(e){}
+    refreshMode();
+  }
+
+  $('#c-repo').value = cfg.repo || $('#c-repo').value;
+  $('#c-branch').value = cfg.branch || 'main';
+  $('#c-token').value = cfg.token;
+  $('#btn-save-cfg').addEventListener('click', function(){
+    saveCfg();
+    toast(hasOnline() ? '已保存，可以点“读取线上数据”' : '已保存设置（还没填令牌）');
+  });
+  $('#btn-clear-cfg').addEventListener('click', function(){
+    cfg.token = ''; $('#c-token').value = '';
+    try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch(e){}
+    refreshMode(); toast('令牌已清除');
+  });
+
+  async function pullRemote(){
+    saveCfg();
+    if (!hasOnline()){ toast('先填仓库和令牌'); $('#settings').open = true; return; }
+    var btn = $('#btn-pull'); btn.disabled = true; btn.textContent = '读取中…';
+    try {
+      var f = await ghGetFile('data/games.js', cfg.token);
+      if (!f || !f.content){ log('线上还没有 data/games.js'); toast('线上没有这个文件'); return; }
+      var code = b64DecodeUtf8(f.content);
+      var w = {};
+      var got = new Function('window', code + '; return { SITE: window.SITE, GAMES: window.GAMES };')(w);
+      if (!got || !Array.isArray(got.GAMES)) throw new Error('线上文件格式不对');
+      if (got.SITE) site = got.SITE;
+      games = got.GAMES;
+      saveLocal(); render(); resetForm();
+      log('读取线上成功：' + games.length + ' 款');
+      toast('已同步线上数据');
+    } catch(err){
+      log('读取失败：' + err.message);
+      toast('读取失败：' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '读取线上数据';
+    }
+  }
+  $('#btn-pull').addEventListener('click', pullRemote);
+
+  async function commitAll(){
+    saveCfg();
+    if (!hasOnline()){ toast('先在“连接 GitHub”里填一次仓库和令牌'); $('#settings').open = true; return; }
+    var btn = $('#btn-commit');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = '上传中…';
+    try {
+      for (var i = 0; i < games.length; i++){
+        var g = games[i];
+        if (g._pendingAvatar && g._avatarDataUrl){
+          var apath = 'assets/avatars/' + cleanId(g.id) + '-' + Date.now().toString(36) + '.jpg';
+          await ghPutFile(apath, dataUrlToB64(g._avatarDataUrl), 'avatar: ' + g.title, cfg.token);
+          g.author = g.author || {};
+          g.author.avatar = apath;
+          delete g._pendingAvatar; delete g._avatarDataUrl;
+          log('头像上传成功：' + apath);
+          saveLocal(); render();
+        }
+        if (g._pendingCover && g._coverDataUrl){
+          var cpath = 'assets/covers/' + cleanId(g.id) + '-' + Date.now().toString(36) + '.jpg';
+          await ghPutFile(cpath, dataUrlToB64(g._coverDataUrl), 'cover: ' + g.title, cfg.token);
+          g.cover = cpath;
+          delete g._pendingCover; delete g._coverDataUrl;
+          log('封面上传成功：' + cpath);
+          saveLocal(); render();
+        }
+      }
+      var text = buildFile();
+      var res = await ghPutFile('data/games.js', b64Encode(text), 'update games: ' + games.length + ' 款', cfg.token);
+      log('已提交：' + (res.commit && res.commit.html_url ? res.commit.html_url : 'ok'));
+      saveLocal();
+      toast('已上线，1–2 分钟后网页生效');
+    } catch(err){
+      log('保存失败：' + err.message);
+      if (/401|403|404|Bad credentials|Resource not accessible/i.test(err.message)){
+        log('提示：确认 Fine-grained token 选了这个仓库、Contents 是 Read and write，且没过期；仓库名要写 用户名/仓库名。');
+      }
+      toast('保存失败：' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '保存到 GitHub';
+    }
+  }
+  $('#btn-commit').addEventListener('click', commitAll);
+
+  refreshMode();
+  setType('play');
+  render();
+  auditInputs();
+  if (hasOnline()) pullRemote();
+})();
+</script>
+</body>
+</html>

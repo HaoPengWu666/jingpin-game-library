@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FBF7EE">
+<title>手部体检 · 你的手适合当 UP 主吗</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:#E6DDC9;color:#1A1F2B;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    display:grid;place-items:center;padding:18px;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  }
+  .sheet{
+    position:relative;width:min(100%,420px);height:min(100%,780px);max-height:100%;
+    background:#FBF7EE;border-radius:26px;
+    box-shadow:0 40px 70px -36px rgba(40,30,5,.55),0 1px 0 rgba(255,255,255,.7) inset;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .sheet::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(26,31,43,.06) 1px,transparent 1px);
+    background-size:13px 13px;
+  }
+  @media (max-width:480px){
+    body{padding:0}
+    .sheet{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  }
+
+  .hdr{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;
+    padding:18px 24px 6px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;
+    letter-spacing:.08em;color:#666D79}
+  .hdr .brand{display:flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;
+    letter-spacing:.14em;font-weight:700;color:#1A1F2B}
+  .hdr .dot{width:6px;height:6px;border-radius:50%;background:#C62C5C}
+
+  .stage{position:relative;flex:1;min-height:0}
+  .screen{position:absolute;inset:0;padding:6px 24px 20px;display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;transform:translateY(12px);
+    transition:opacity .3s ease,transform .32s cubic-bezier(.2,.8,.2,1),visibility .32s}
+  .screen.on{opacity:1;visibility:visible;transform:none}
+
+  .title{margin-top:2px;font-size:38px;line-height:1.16;font-weight:800;letter-spacing:-.02em}
+  .title em{font-style:normal;color:#C62C5C}
+  .sub{margin-top:12px;font-size:14px;color:#565E70;letter-spacing:.02em}
+
+  .checks{margin-top:16px;margin-bottom:18px;border-top:1px solid rgba(26,31,43,.16);list-style:none}
+  .checks li{display:flex;align-items:baseline;gap:12px;padding:13px 2px;
+    border-bottom:1px solid rgba(26,31,43,.16)}
+  .checks b{width:20px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:#666D79;font-weight:600}
+  .checks span{font-size:17px;font-weight:700}
+  .checks i{margin-left:auto;font-style:normal;font-size:12.5px;color:#565E70}
+
+  .cta{height:58px;width:100%;border:0;border-radius:18px;background:#1A1F2B;color:#FBF7EE;
+    font-size:17px;font-weight:700;letter-spacing:.08em;font-family:inherit;cursor:pointer;
+    box-shadow:0 14px 24px -14px rgba(26,31,43,.7);transition:transform .15s}
+  .cta:active{transform:translateY(2px)}
+  #sc-intro{overflow-y:auto;overscroll-behavior:contain}
+  .intro-inner{margin:auto 0;display:flex;flex-direction:column}
+  .pulse{display:flex;flex-direction:column;gap:10px;padding:16px 0 6px}
+  .pulse svg{width:100%;height:58px;display:block}
+  .pulse path{fill:none;stroke:#1A1F2B;stroke-opacity:.5;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;
+    vector-effect:non-scaling-stroke;
+    stroke-dasharray:1;stroke-dashoffset:1;animation:ecg 2.8s linear infinite}
+  .pulse .cap{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10px;letter-spacing:.16em;color:#666D79}
+  @keyframes ecg{from{stroke-dashoffset:1}to{stroke-dashoffset:-1}}
+  @media (prefers-reduced-motion:reduce){.pulse path{animation:none;stroke-dashoffset:0}}
+  .fine{margin-top:12px;font-size:11px;color:#666D79;text-align:center;letter-spacing:.05em}
+
+  .q-head{display:flex;align-items:center;gap:10px;padding-top:6px}
+  .q-no{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:#C62C5C;font-weight:700;letter-spacing:.06em}
+  .q-head h2{font-size:22px;font-weight:800;letter-spacing:.02em}
+  .q-meta{margin-left:auto;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:#565E70;letter-spacing:.04em}
+  .q-tip{margin-top:8px;font-size:13px;color:#565E70}
+  .q-foot{margin-top:14px;font-size:13px;color:#565E70;text-align:center;min-height:20px;letter-spacing:.02em}
+
+  .tapzone{position:relative;margin:16px auto 0;width:min(74%,268px);aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle at 50% 42%,#FFFDF8 0%,#F6EEDD 60%,#EFE4CC 100%);
+    border:1px solid rgba(26,31,43,.16);display:grid;place-items:center;overflow:hidden}
+  .tapzone::after{content:"";position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(26,31,43,.18)}
+  .tapnum{position:relative;z-index:2;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:66px;font-weight:700;letter-spacing:-.03em;display:flex;align-items:baseline;gap:5px;line-height:1}
+  .tapnum small{font-size:13px;color:#565E70;font-family:inherit;font-weight:600;letter-spacing:0}
+  .ripple{position:absolute;inset:0;border-radius:50%;opacity:0;pointer-events:none;
+    background:radial-gradient(circle,rgba(198,44,92,.26),rgba(198,44,92,0) 66%)}
+  .bar{margin-top:22px;height:6px;border-radius:99px;background:rgba(26,31,43,.1);overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;background:#C62C5C;border-radius:99px;
+    transform-origin:left center;transition:none}
+.mid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+
+  .dialwrap{display:grid;place-items:center;padding:4px 0}
+  .dialwrap canvas{display:block;width:min(100%,304px);aspect-ratio:1/1;height:auto}
+
+  .field{height:min(300px,40vh);border-radius:22px;background:#F4ECDA;
+    border:1px solid rgba(26,31,43,.16);display:grid;place-items:center;transition:background .08s linear}
+  .field span{font-size:20px;font-weight:800;letter-spacing:.14em;color:#565E70;text-align:center;padding:0 12px}
+  .field.go{background:#C62C5C;border-color:#C62C5C}
+  .field.go span{color:#FFF8F0;letter-spacing:.2em}
+  .field.done span{font-size:44px;letter-spacing:-.02em;color:#1A1F2B;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  .field.done span small{font-size:16px;font-weight:600;color:#565E70;margin-left:4px;letter-spacing:0}
+
+  .res-head{position:relative}
+  #sc-result{justify-content:center}
+  .verdict{margin-top:6px;font-size:34px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+  .verdict-desc{margin-top:10px;font-size:14px;line-height:1.6;color:#565E70}
+  .gauges{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+  .g-top{display:flex;align-items:baseline;gap:8px;font-size:13px;color:#565E70;font-weight:600}
+  .g-top b{margin-left:auto;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:21px;color:#1A1F2B;font-weight:700;letter-spacing:-.02em}
+  .g-top b small{font-family:inherit;font-size:11px;font-weight:600;color:#565E70;margin-left:3px;letter-spacing:0}
+  .g-top em{font-style:normal;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;
+    background:#F7DDE4;color:#9E2350;letter-spacing:.06em}
+  .g-bar{margin-top:6px;height:6px;border-radius:99px;background:rgba(26,31,43,.1);overflow:hidden}
+  .g-bar i{display:block;height:100%;border-radius:99px;background:#1A1F2B}
+
+  .share{margin:16px 0 18px;padding:12px 14px;border:1px dashed rgba(26,31,43,.3);border-radius:14px;
+    font-size:12.5px;line-height:1.7;color:#565E70;
+    user-select:text;-webkit-user-select:text}
+
+  .stamp{position:absolute;right:-4px;top:26px;transform:rotate(-11deg);border:2.5px solid #C62C5C;
+    color:#C62C5C;font-size:15px;font-weight:800;letter-spacing:.26em;padding:5px 8px 5px 13px;border-radius:6px;
+    opacity:0;pointer-events:none}
+  .stamp.show{animation:stampIn .52s cubic-bezier(.2,1.4,.4,1) forwards}
+  @keyframes stampIn{
+    0%{opacity:0;transform:rotate(-11deg) scale(1.7)}
+    60%{opacity:.95}
+    100%{opacity:.9;transform:rotate(-11deg) scale(1)}
+  }
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet">
+  <header class="hdr">
+    <span class="brand"><i class="dot"></i>手部体检中心</span>
+    <span id="serial">No. 00000000</span>
+  </header>
+
+  <div class="stage">
+    <!-- 00 封面 -->
+    <section class="screen on" id="sc-intro">
+      <div class="intro-inner">
+      <h1 class="title">你的手<br><em>适合当 UP 主</em>吗？</h1>
+      <p class="sub">3 项检查 · 约 30 秒 · 测完出结论</p>
+      <div class="pulse" aria-hidden="true">
+        <svg viewBox="0 0 320 60" preserveAspectRatio="none">
+          <path pathLength="1" d="M0 30 H84 L92 30 L98 14 L106 50 L114 30 H140 L148 22 L156 30 H196 L204 14 L212 50 L220 30 H320"/>
+        </svg>
+        <span class="cap">FIG.01 · 手部信号正常</span>
+      </div>
+      <ul class="checks">
+        <li><b>01</b><span>手速</span><i>5 秒，能点几下点几下</i></li>
+        <li><b>02</b><span>手稳</span><i>把针停在红缺口里</i></li>
+        <li><b>03</b><span>反应</span><i>变红的一瞬间点下去</i></li>
+      </ul>
+      <button class="cta" id="btn-start" type="button">开始体检</button>
+      <p class="fine">纯属娱乐 · 不收集任何信息</p>
+      </div>
+    </section>
+
+    <!-- 01 手速 -->
+    <section class="screen" id="sc-speed">
+      <div class="q-head"><span class="q-no">01</span><h2>手速</h2><span class="q-meta" id="speed-meta">5.0s</span></div>
+      <p class="q-tip" id="speed-tip">点一下开始计时，别停</p>
+      <div class="mid">
+        <div class="tapzone" id="tapzone">
+          <div class="ripple" id="ripple"></div>
+          <div class="tapnum"><span id="tapnum">0</span><small>下</small></div>
+        </div>
+        <div class="bar"><i id="speedbar"></i></div>
+        <p class="q-foot" id="speed-foot">用一根手指，点得越快越好</p>
+      </div>
+    </section>
+
+    <!-- 02 手稳 -->
+    <section class="screen" id="sc-steady">
+      <div class="q-head"><span class="q-no">02</span><h2>手稳</h2><span class="q-meta" id="steady-meta">第 1 / 2 针</span></div>
+      <p class="q-tip" id="steady-tip">针转到红缺口里，点一下停住</p>
+      <div class="mid">
+        <div class="dialwrap"><canvas id="dial"></canvas></div>
+        <p class="q-foot" id="steady-foot">误差越小越好</p>
+      </div>
+    </section>
+
+    <!-- 03 反应 -->
+    <section class="screen" id="sc-react">
+      <div class="q-head"><span class="q-no">03</span><h2>反应</h2><span class="q-meta" id="react-meta">第 1 / 2 次</span></div>
+      <p class="q-tip">变红的一瞬间，点下去</p>
+      <div class="mid">
+        <div class="field" id="react-field"><span id="react-text">准备…</span></div>
+        <p class="q-foot" id="react-foot">抢跑要重来</p>
+      </div>
+    </section>
+
+    <!-- 结论 -->
+    <section class="screen" id="sc-result">
+      <div class="res-head">
+        <h2 class="verdict" id="verdict">—</h2>
+        <div class="stamp" id="stamp">合格</div>
+      </div>
+      <p class="verdict-desc" id="verdict-desc">—</p>
+      <div class="gauges" id="gauges"></div>
+      <blockquote class="share" id="share">—</blockquote>
+      <button class="cta" id="btn-again" type="button">再测一次</button>
+      <p class="fine">本体检纯属娱乐，手残不影响冲浪</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var $ = function(id){ return document.getElementById(id); };
+var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
+
+// 日期流水号
+(function(){
+  var d = new Date();
+  var p = function(n){ return String(n).padStart(2,'0'); };
+  $('serial').textContent = 'No. ' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate())
+    + '-' + String(Math.floor(100 + Math.random()*900));
+})();
+
+var cur = 'intro';
+var timers = [];
+function later(fn, ms){ var t = setTimeout(fn, ms); timers.push(t); return t; }
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(rafId); rafId = 0; }
+
+function show(id){
+  cur = id;
+  var list = document.querySelectorAll('.screen');
+  for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].id === 'sc-' + id);
+  if (id === 'speed') speedStart();
+  else if (id === 'steady') steadyStart();
+  else if (id === 'react') reactStart();
+}
+
+/* ---------------- 01 手速 ---------------- */
+var speed = { on:false, done:false, count:0, t0:0 };
+var rafId = 0;
+var speedBar = $('speedbar'), speedNum = $('tapnum'), speedMeta = $('speed-meta');
+var speedTip = $('speed-tip'), speedFoot = $('speed-foot'), ripple = $('ripple');
+
+function speedStart(){
+  speed = { on:false, done:false, count:0, t0:0 };
+  speedNum.textContent = '0';
+  speedMeta.textContent = '5.0s';
+  speedBar.style.transform = 'scaleX(1)';
+  speedTip.textContent = '点一下开始计时，别停';
+  speedFoot.textContent = '用一根手指，点得越快越好';
+  ripple.style.opacity = '0';
+}
+
+function speedLoop(){
+  var el = performance.now() - speed.t0;
+  speedBar.style.transform = 'scaleX(' + Math.max(0, 1 - el/5000).toFixed(3) + ')';
+  speedMeta.textContent = (Math.max(0, 5 - el/1000)).toFixed(1) + 's';
+  if (el >= 5000){ speedEnd(); return; }
+  rafId = requestAnimationFrame(speedLoop);
+}
+
+function speedTap(){
+  if (!speed || speed.done) return;
+  speed.count++;
+  speedNum.textContent = speed.count;
+
+  // 涟漪
+  ripple.style.opacity = '1';
+  if (ripple.animate){
+    ripple.animate(
+      [{ transform:'scale(.3)', opacity:.95 }, { transform:'scale(1)', opacity:0 }],
+      { duration:260, easing:'ease-out' }
+    );
+  }
+  ripple.style.opacity = '0';
+
+  // 数字轻弹
+  if (speedNum.animate){
+    speedNum.animate([{ transform:'scale(1)' },{ transform:'scale(1.09)' },{ transform:'scale(1)' }],
+      { duration:140, easing:'ease-out' });
+  }
+
+  if (!speed.on){
+    speed.on = true;
+    speed.t0 = performance.now();
+    speedTip.textContent = '继续，别停';
+    rafId = requestAnimationFrame(speedLoop);
+  }
+}
+
+function speedEnd(){
+  speed.done = true; speed.on = false;
+  speedMeta.textContent = '0.0s';
+  speedBar.style.transform = 'scaleX(0)';
+  speedTip.textContent = '时间到';
+  speedFoot.textContent = '5 秒 · ' + speed.count + ' 下 · 每秒 ' + (speed.count/5).toFixed(1) + ' 下';
+  later(function(){ show('steady'); }, 1350);
+}
+
+/* ---------------- 02 手稳 ---------------- */
+var cv = $('dial'), ctx = cv.getContext('2d');
+var DW = 0, DPR = 1, cx = 0, cy = 0, R = 0;
+var steady = { shot:0, phase:'ready', angle:0, target:0, t0:0, errs:[], run:false };
+
+var INK = '#1A1F2B', PINK = '#C62C5C', TRACK = '#E8DDC6';
+
+function sizeDial(){
+  var rect = cv.getBoundingClientRect();
+  var s = rect.width;
+  if (!s) return;
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(s * DPR);
+  cv.height = Math.round(s * DPR);
+  cv.style.width = s + 'px';
+  cv.style.height = s + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  DW = s; cx = s/2; cy = s/2; R = s * 0.355;
+  drawDial();
+}
+
+function norm(a){ a = a % 360; return a < 0 ? a + 360 : a; }
+function dist(a, b){ var d = Math.abs(norm(a) - norm(b)); return d > 180 ? 360 - d : d; }
+function pt(deg, radius){
+  var r = deg * Math.PI / 180;
+  return [cx + Math.sin(r) * radius, cy - Math.cos(r) * radius];
+}
+function arc(from, to, radius){
+  var s = Math.min(from, to), e = Math.max(from, to);
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, (s - 90) * Math.PI / 180, (e - 90) * Math.PI / 180, false);
+}
+function arcShort(a, b, radius){
+  var d = norm(b - a);
+  var s = d <= 180 ? a : b;
+  var e = d <= 180 ? a + d : b + (360 - d);
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, (s - 90) * Math.PI / 180, (e - 90) * Math.PI / 180, false);
+}
+
+function drawDial(){
+  if (!DW) return;
+  ctx.clearRect(0, 0, DW, DW);
+
+  // 刻度
+  for (var i = 0; i < 60; i++){
+    var deg = i * 6, major = i % 5 === 0;
+    var p1 = pt(deg, R + 13), p2 = pt(deg, R + 13 + (major ? 7 : 3.5));
+    ctx.beginPath();
+    ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+    ctx.strokeStyle = major ? 'rgba(26,31,43,.42)' : 'rgba(26,31,43,.2)';
+    ctx.lineWidth = major ? 1.6 : 1.2;
+    ctx.stroke();
+  }
+
+  // 轨道
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = TRACK;
+  ctx.lineWidth = 13;
+  ctx.stroke();
+
+  // 走过的弧
+  if (steady.phase === 'run' && steady.angle > 0.8){
+    arc(0, steady.angle, R);
+    ctx.strokeStyle = 'rgba(26,31,43,.16)';
+    ctx.lineWidth = 13;
+    ctx.stroke();
+  }
+
+  // 目标缺口
+  if (steady.target){
+    arc(steady.target - 6.4, steady.target + 6.4, R);
+    ctx.strokeStyle = PINK;
+    ctx.lineWidth = 13;
+    ctx.stroke();
+    // 缺口两侧标记
+    ctx.strokeStyle = 'rgba(198,44,92,.5)';
+    ctx.lineWidth = 1.6;
+    [steady.target - 6.4, steady.target + 6.4].forEach(function(a){
+      var q1 = pt(a, R - 14), q2 = pt(a, R + 14);
+      ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.stroke();
+    });
+  }
+
+  // 偏差弧
+  if (steady.phase === 'show' && steady.errs.length){
+    var err = steady.errs[steady.errs.length - 1];
+    if (err > 0.4){
+      arcShort(steady.target, steady.angle, R - 17);
+      ctx.strokeStyle = err <= 8 ? PINK : 'rgba(26,31,43,.5)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+
+  // 指针：细针 + 针尖 + 轴心
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(steady.angle * Math.PI / 180);
+  ctx.strokeStyle = INK;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(0, R * 0.2);
+  ctx.lineTo(0, -R + 10);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -R + 10, 4.6, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
+  ctx.fillStyle = '#FBF7EE';
+  ctx.fill();
+  ctx.restore();
+}
+
+function steadyStart(){
+  steady = { shot:0, phase:'ready', angle:0, target:0, t0:0, errs:[], run:false };
+  $('steady-meta').textContent = '第 1 / 2 针';
+  $('steady-tip').textContent = '针转到红缺口里，点一下停住';
+  $('steady-foot').textContent = '误差越小越好';
+  sizeDial();
+  later(function(){
+    if (cur !== 'steady') return;
+    steady.phase = 'run';
+    steady.angle = 0;
+    steady.target = 55 + Math.random() * 260;
+    steady.t0 = performance.now();
+    dialLoop();
+  }, 620);
+}
+
+function dialLoop(){
+  if (steady.phase === 'run'){
+    steady.angle = norm((performance.now() - steady.t0) / 1000 * 168);
+    drawDial();
+    rafId = requestAnimationFrame(dialLoop);
+  }
+}
+
+function steadyTap(){
+  if (steady.phase !== 'run') return;
+  steady.angle = norm((performance.now() - steady.t0) / 1000 * 168);
+  var err = dist(steady.angle, steady.target);
+  steady.errs.push(err);
+  steady.phase = 'show';
+  cancelAnimationFrame(rafId);
+  drawDial();
+
+  $('steady-foot').textContent = '第 ' + (steady.shot + 1) + ' 针 · 偏了 ' + err.toFixed(1) + '°';
+
+  if (steady.shot < 1){
+    later(function(){
+      if (cur !== 'steady') return;
+      steady.shot = 1;
+      $('steady-meta').textContent = '第 2 / 2 针';
+      steady.phase = 'ready';
+      steady.angle = 0;
+      steady.target = 0;
+      drawDial();
+      later(function(){
+        if (cur !== 'steady') return;
+        steady.phase = 'run';
+        steady.target = 55 + Math.random() * 260;
+        steady.t0 = performance.now();
+        dialLoop();
+      }, 520);
+    }, 900);
+  } else {
+    var avg = (steady.errs[0] + steady.errs[1]) / 2;
+    later(function(){
+      if (cur !== 'steady') return;
+      $('steady-foot').textContent = '平均误差 ' + avg.toFixed(1) + '°';
+    }, 780);
+    later(function(){ if (cur === 'steady') show('react'); }, 1250);
+  }
+}
+
+/* ---------------- 03 反应 ---------------- */
+var react = { trial:0, phase:'idle', t0:0, ms:[] };
+var field = $('react-field'), rtext = $('react-text');
+
+function reactStart(){
+  react = { trial:0, phase:'idle', t0:0, ms:[] };
+  $('react-meta').textContent = '第 1 / 2 次';
+  $('react-foot').textContent = '抢跑要重来';
+  reactArm();
+}
+
+function reactArm(){
+  react.phase = 'wait';
+  field.className = 'field';
+  rtext.textContent = '准备…';
+  later(function(){
+    if (cur !== 'react' || react.phase !== 'wait') return;
+    react.phase = 'go';
+    react.t0 = performance.now();
+    field.className = 'field go';
+    rtext.textContent = '点！';
+  }, 900 + Math.random() * 1500);
+}
+
+function reactHit(){
+  if (react.phase === 'wait'){
+    react.phase = 'penalty';
+    field.className = 'field';
+    rtext.textContent = '抢跑了';
+    $('react-foot').textContent = '太早啦，再来一次';
+    later(function(){ if (cur === 'react') reactArm(); }, 900);
+    return;
+  }
+  if (react.phase !== 'go') return;
+
+  var ms = Math.round(performance.now() - react.t0);
+  react.ms.push(ms);
+  react.phase = 'done';
+  field.className = 'field done';
+  rtext.innerHTML = ms + '<small>ms</small>';
+  $('react-foot').textContent = ms < 210 ? '快得有点不讲道理'
+    : ms < 300 ? '这反应可以'
+    : ms < 400 ? '正常人水平' : '手慢了半拍';
+
+  if (react.ms.length >= 2){
+    later(function(){ if (cur === 'react') finishAll(); }, 1000);
+  } else {
+    $('react-meta').textContent = '第 2 / 2 次';
+    later(function(){ if (cur === 'react') reactArm(); }, 950);
+  }
+}
+
+/* ---------------- 结算 ---------------- */
+function grade(v){
+  if (v >= 80) return '优';
+  if (v >= 60) return '良';
+  if (v >= 40) return '及格';
+  return '待补';
+}
+
+function verdictOf(s, t, r){
+  if (s >= 70 && t >= 70 && r >= 70)
+    return { name:'天选 UP 主', desc:'手快、手稳、反应还快。别犹豫，今晚就开号。' };
+  if (s >= 72 && t < 45)
+    return { name:'标题党预备役', desc:'手比脑子快。封面文案建议交给别人写。' };
+  if (r >= 80 && s < 55)
+    return { name:'抢沙发选手', desc:'你的手总比别人早到评论区 0.2 秒。' };
+  if (t >= 75 && s < 45)
+    return { name:'精修区大佬', desc:'手不算快，但足够稳。一条视频能剪三天。' };
+  if (s < 40 && t < 40 && r < 40)
+    return { name:'手残但可爱', desc:'手是借来的，记得还。' };
+  if (s < 45)
+    return { name:'鸽子本鸽', desc:'手不想动，更新随缘，粉丝已经习惯了。' };
+  return { name:'三连机器', desc:'中规中矩的一双手，点赞投币收藏从不缺席。' };
+}
+
+function row(name, val, unit, score){
+  return '<div class="g">' +
+    '<div class="g-top"><span>' + name + '</span><b>' + val + '<small>' + unit + '</small></b>' +
+    '<em>' + grade(score) + '</em></div>' +
+    '<div class="g-bar"><i style="width:' + Math.max(4, score) + '%"></i></div>' +
+    '</div>';
+}
+
+function finishAll(){
+  var c = speed.count;
+  var avgErr = (steady.errs[0] + steady.errs[1]) / 2;
+  var ms = Math.round((react.ms[0] + react.ms[1]) / 2);
+
+  var s = clamp(Math.round((c - 10) / 34 * 100), 0, 100);
+  var t = clamp(Math.round(100 - avgErr * 2.2), 0, 100);
+  var r = clamp(Math.round((420 - ms) / 220 * 100), 0, 100);
+  var overall = (s + t + r) / 3;
+
+  var v = verdictOf(s, t, r);
+  $('verdict').textContent = v.name;
+  $('verdict-desc').textContent = v.desc;
+
+  $('gauges').innerHTML =
+    row('手速', c, ' 下/5秒', s) +
+    row('手稳', avgErr.toFixed(1) + '°', '平均误差', t) +
+    row('反应', ms, ' ms', r);
+
+  $('share').textContent = '手速 ' + c + ' 下 · 手稳 ' + avgErr.toFixed(1) + '° · 反应 ' + ms
+    + 'ms → 我是「' + v.name + '」。你的手是哪一种？';
+
+  var stamp = $('stamp');
+  stamp.textContent = overall >= 55 ? '合格' : '待复检';
+  stamp.classList.remove('show');
+
+  show('result');
+  void stamp.offsetWidth;
+  stamp.classList.add('show');
+}
+
+/* ---------------- 绑定 ---------------- */
+$('btn-start').addEventListener('click', function(){ show('speed'); });
+
+$('tapzone').addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  if (cur === 'speed') speedTap();
+}, { passive:false });
+
+$('sc-steady').addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  if (cur === 'steady') steadyTap();
+}, { passive:false });
+
+field.addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  if (cur === 'react') reactHit();
+}, { passive:false });
+
+$('btn-again').addEventListener('click', function(e){
+  e.stopPropagation();
+  clearTimers();
+  $('stamp').classList.remove('show');
+  show('speed');
+});
+
+window.addEventListener('resize', function(){
+  sizeDial();
+});
+// 进入后台再回来：重开当前检查，避免被挂起的时间算成成绩
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) return;
+  if (cur === 'steady' && steady.phase === 'run'){
+    steady.phase = 'ready'; steady.angle = 0; steady.target = 0; drawDial();
+    steadyStart();
+  } else if (cur === 'react' && (react.phase === 'go' || react.phase === 'wait')){
+    clearTimers();
+    $('react-text').textContent = '准备…';
+    field.className = 'field';
+    reactArm();
+  } else if (cur === 'speed' && speed.on && !speed.done){
+    clearTimers();
+    speedStart();
+  }
+});
+
+// 首次进入封面时把画布尺寸算好，避免切屏后首帧空白
+sizeDial();
+
+})();
+</script>
+</body>
+</html>

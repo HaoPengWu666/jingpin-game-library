@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0E0D0C">
+<title>刚刚好</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0E0D0C;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+  canvas{display:block;width:100%;height:100%}
+  #result{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    padding:20px 20px calc(20px + env(safe-area-inset-bottom));background:rgba(8,7,6,.82)}
+  #result.show{display:flex}
+  .card{width:100%;max-width:334px;border-radius:28px;padding:24px 22px 16px;text-align:center;
+    background:linear-gradient(180deg,#1C1A16,#131110);border:1px solid rgba(240,233,218,.08);
+    box-shadow:0 34px 60px -24px rgba(0,0,0,.9)}
+  .card.in{animation:cardin .42s cubic-bezier(.16,1,.3,1) both}
+  @keyframes cardin{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+  .verdict{font-size:32px;line-height:1.1;font-weight:800;color:#F0E9DA;letter-spacing:.06em}
+  .score{display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:8px}
+  .score .lab{font-size:13px;color:#9A9284;letter-spacing:.08em}
+  .score .num{font-size:44px;line-height:1;font-weight:800;color:#F0E9DA;font-variant-numeric:tabular-nums}
+  .score .of{font-size:13px;color:#8A8274}
+  .gauges{display:flex;justify-content:center;gap:9px;margin:16px 0 4px}
+  .g{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .g b{font-size:11px;font-weight:600;color:#9A9284;font-variant-numeric:tabular-nums}
+  .stats{margin-top:12px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;font-size:13px;color:#9A9284;
+    border-top:1px solid rgba(240,233,218,.07)}
+  .row b{font-size:15px;color:#EDE6D8;font-weight:700;font-variant-numeric:tabular-nums}
+  .copy{margin:12px 2px 16px;font-size:13px;line-height:1.6;color:#B5AB98}
+  #again{display:block;width:100%;height:60px;border:0;border-radius:20px;font-size:18px;font-weight:800;
+    letter-spacing:.08em;color:#0E0D0C;background:#F0E9DA}
+  #again:active{transform:translateY(2px);background:#E4DCCA}
+  .fine{margin-top:11px;font-size:11px;color:#8A8274}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="result">
+  <div class="card" id="card">
+    <div class="verdict" id="verdict">—</div>
+    <div class="score">
+      <span class="lab">手稳指数</span><span class="num" id="idx">0</span><span class="of">/ 100</span>
+    </div>
+    <div class="gauges" id="gauges"></div>
+    <div class="stats">
+      <div class="row"><span>五针总偏差</span><b id="total">0°</b></div>
+      <div class="row"><span>最准一针</span><b id="best">0°</b></div>
+      <div class="row"><span>平均每针</span><b id="avg">0°</b></div>
+    </div>
+    <p class="copy" id="sharecopy"></p>
+    <button id="again" type="button">再来一局</button>
+    <p class="fine">结果仅供娱乐，手抖不负责</p>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+
+var cv = document.getElementById('c');
+var ctx = cv.getContext('2d');
+var W = 0, H = 0, DPR = 1;
+var cx = 0, cy = 0, R = 0;
+
+var BG = '#0E0D0C', TRACK = '#231F19', IVORY = '#F0E9DA', ACCENT = '#FF4A28';
+var MUTED = '#8E8678', DIMTICK = 'rgba(240,233,218,.14)', MAJTICK = 'rgba(240,233,218,.28)';
+
+// 五针：速度逐针加快，第三针反着转
+var ROUNDS = [
+  { speed: 150, dir: 1 },
+  { speed: 172, dir: 1 },
+  { speed: 196, dir: -1 },
+  { speed: 228, dir: 1 },
+  { speed: 262, dir: 1 }
+];
+var TARGET_HALF = 6.2;   // 缺口半宽（度）
+var PERFECT = 2.6;       // 刚好
+var NICE = 7;
+
+var phase = 'play';      // play | judge | done
+var round = 0;
+var target = 200;
+var angle = 0;
+var startTs = 0;
+var dev = 0;
+var results = [];
+var hintUntil = 0;
+var flashTs = 0;
+var judgeAt = 0;
+var hintText = '';
+var audio = null;
+
+function resize(){
+  W = window.innerWidth;
+  H = window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(W * DPR);
+  cv.height = Math.round(H * DPR);
+  cv.style.width = W + 'px';
+  cv.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx = W / 2;
+  cy = H * 0.462;
+  R = Math.min(W * 0.365, H * 0.242);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', function(){ setTimeout(resize, 80); });
+
+// ---------- 声音（离线合成，零网络请求） ----------
+function ensureAudio(){
+  if (audio) return;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { audio = new AC(); } catch(e){ audio = null; }
+}
+function tone(freq, dur, type, vol, delay){
+  if (!audio) return;
+  try{
+    var t0 = audio.currentTime + (delay || 0);
+    var o = audio.createOscillator();
+    var g = audio.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }catch(e){}
+}
+function buzz(ms){
+  if (navigator.vibrate) { try { navigator.vibrate(ms); } catch(e){} }
+}
+function sfxTap(){ tone(760, 0.05, 'square', 0.045); buzz(12); }
+function sfxJudge(d){
+  if (d <= PERFECT){
+    tone(784, 0.1, 'sine', 0.15);
+    tone(1175, 0.22, 'sine', 0.12, 0.08);
+    buzz([18, 40, 26]);
+  } else if (d <= NICE){ tone(587, 0.1, 'sine', 0.11); buzz(14); }
+  else if (d <= 22){ tone(440, 0.1, 'triangle', 0.1); buzz(14); }
+  else { tone(140, 0.17, 'sawtooth', 0.06); buzz([24, 30, 24]); }
+}
+
+// ---------- 工具 ----------
+function norm(a){ a = a % 360; return a < 0 ? a + 360 : a; }
+function dist(a, b){
+  var d = Math.abs(norm(a) - norm(b));
+  return d > 180 ? 360 - d : d;
+}
+function pt(deg, radius){
+  var r = deg * Math.PI / 180;
+  return [cx + Math.sin(r) * radius, cy - Math.cos(r) * radius];
+}
+function arcPath(fromDeg, toDeg, radius){
+  var s = Math.min(fromDeg, toDeg), e = Math.max(fromDeg, toDeg);
+  if (e - s >= 359.5){ ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); return; }
+  var sr = (s - 90) * Math.PI / 180, er = (e - 90) * Math.PI / 180;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, sr, er, false);
+}
+// 逐字绘制带字距的文字（不依赖 ctx.letterSpacing，兼容旧版 webview）
+function spaced(text, x, y, gap, align, color, font){
+  ctx.font = font;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  var widths = [], total = 0, i;
+  for (i = 0; i < text.length; i++){ var w = ctx.measureText(text[i]).width; widths.push(w); total += w; }
+  total += gap * (text.length - 1);
+  var start = x;
+  if (align === 'center') start = x - total / 2;
+  else if (align === 'right') start = x - total;
+  ctx.textAlign = 'left';
+  for (i = 0; i < text.length; i++){
+    ctx.fillText(text[i], start, y);
+    start += widths[i] + gap;
+  }
+  return total;
+}
+var SANS = '-apple-system,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif';
+
+// ---------- 回合 ----------
+function newRound(i){
+  round = i;
+  phase = 'play';
+  var cfg = ROUNDS[i];
+  target = 60 + Math.random() * 260;
+  angle = 0;
+  startTs = 0;
+  hintText = (cfg.dir < 0) ? '注意 · 这一针反着转' : '点一下，停在红缺口里';
+  hintUntil = performance.now() + (cfg.dir < 0 ? 1700 : 99999);
+}
+function startGame(){
+  results = [];
+  document.getElementById('result').classList.remove('show');
+  newRound(0);
+}
+
+// ---------- 交互 ----------
+function onDown(e){
+  if (e && e.target && e.target.id === 'again') return;
+  if (e && e.cancelable) e.preventDefault();
+  ensureAudio();
+  if (audio && audio.state === 'suspended') { audio.resume(); }
+  if (phase === 'play') stop();
+  else if (phase === 'judge'){ if (performance.now() - judgeAt > 380) next(); }
+}
+window.addEventListener('pointerdown', onDown, { passive: false });
+window.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+function stop(){
+  var cfg = ROUNDS[round];
+  var turned = Math.max(0, (performance.now() - startTs) / 1000 * cfg.speed);
+  angle = norm(cfg.dir > 0 ? turned : -turned);
+  dev = dist(angle, target);
+  results.push(dev);
+  phase = 'judge';
+  flashTs = performance.now();
+  judgeAt = flashTs;
+  sfxTap();
+  sfxJudge(dev);
+}
+function next(){
+  if (round >= ROUNDS.length - 1) finish();
+  else newRound(round + 1);
+}
+
+function titleOf(total){
+  if (total <= 10) return '尺子成精';
+  if (total <= 20) return '稳得离谱';
+  if (total <= 36) return '手还挺稳';
+  if (total <= 62) return '正常人水平';
+  if (total <= 98) return '手有点飘';
+  return '手抖如筛';
+}
+
+function miniGauge(d){
+  var rad = d * Math.PI / 180;
+  var px = 15 + 10.4 * Math.sin(rad), py = 15 - 10.4 * Math.cos(rad);
+  var dot = d <= PERFECT ? '#FF4A28' : '#F0E9DA';
+  return '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">' +
+    '<circle cx="15" cy="15" r="10.4" fill="none" stroke="#2A251E" stroke-width="2.4"/>' +
+    '<line x1="15" y1="0.8" x2="15" y2="5.4" stroke="#FF4A28" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<circle cx="' + px.toFixed(2) + '" cy="' + py.toFixed(2) + '" r="3.3" fill="' + dot + '"/>' +
+    '</svg>';
+}
+
+function finish(){
+  phase = 'done';
+  var total = results.reduce(function(a, b){ return a + b; }, 0);
+  var avg = total / results.length;
+  var best = Math.min.apply(null, results);
+  var idx = Math.max(0, Math.min(100, Math.round(100 - total * 0.55)));
+  var title = titleOf(total);
+
+  document.getElementById('verdict').textContent = title;
+  document.getElementById('idx').textContent = idx;
+  document.getElementById('total').textContent = total.toFixed(1) + '°';
+  document.getElementById('best').textContent = best.toFixed(1) + '°';
+  document.getElementById('avg').textContent = avg.toFixed(1) + '°';
+  document.getElementById('sharecopy').textContent =
+    '五针总偏差 ' + total.toFixed(1) + '°，手稳指数 ' + idx + '，称号「' + title + '」。你第一针会偏几度？';
+
+  var box = document.getElementById('gauges');
+  box.innerHTML = '';
+  results.forEach(function(d){
+    var el = document.createElement('div');
+    el.className = 'g';
+    el.innerHTML = miniGauge(d) + '<b>' + d.toFixed(1) + '°</b>';
+    box.appendChild(el);
+  });
+
+  var card = document.getElementById('card');
+  card.classList.remove('in');
+  document.getElementById('result').classList.add('show');
+  void card.offsetWidth;
+  card.classList.add('in');
+
+  tone(523, 0.12, 'sine', 0.1);
+  tone(784, 0.2, 'sine', 0.1, 0.1);
+  buzz([16, 40, 16]);
+}
+
+document.getElementById('again').addEventListener('click', function(e){
+  e.stopPropagation();
+  ensureAudio();
+  startGame();
+}, { passive: false });
+
+// ---------- 绘制 ----------
+function drawBackdrop(){
+  ctx.fillStyle = BG;
+  ctx.fillRect(0, 0, W, H);
+  // 暖调顶光 + 暗角，避免纯黑平板
+  var top = ctx.createLinearGradient(0, 0, 0, H);
+  top.addColorStop(0, 'rgba(255,74,40,.055)');
+  top.addColorStop(.45, 'rgba(255,74,40,.012)');
+  top.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, W, H);
+  var g = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, Math.max(W, H) * 0.72);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,.55)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawDial(){
+  // 刻度：每 6° 一根细刻，每 30° 加长
+  for (var i = 0; i < 60; i++){
+    var deg = i * 6;
+    var major = i % 5 === 0;
+    var p1 = pt(deg, R + 24);
+    var p2 = pt(deg, R + 24 + (major ? 13 : 6));
+    ctx.beginPath();
+    ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+    ctx.strokeStyle = major ? MAJTICK : DIMTICK;
+    ctx.lineWidth = major ? 2 : 1.4;
+    ctx.stroke();
+  }
+  // 内圈细线，收住画面
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 30, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(240,233,218,.055)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // 十字准线
+  ctx.strokeStyle = 'rgba(240,233,218,.035)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - R - 30, cy); ctx.lineTo(cx + R + 30, cy);
+  ctx.moveTo(cx, cy - R - 30); ctx.lineTo(cx, cy + R + 30);
+  ctx.stroke();
+
+  // 轨道
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = TRACK;
+  ctx.lineWidth = 14;
+  ctx.stroke();
+
+  // 已走过的弧
+  if (phase === 'play' && angle > 0.6){
+    ctx.strokeStyle = 'rgba(240,233,218,.20)';
+    ctx.lineWidth = 3;
+    arcPath(0, angle, R);
+    ctx.stroke();
+  }
+
+  // 目标缺口
+  var a1 = target - TARGET_HALF, a2 = target + TARGET_HALF;
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 14;
+  arcPath(a1, a2, R);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,74,40,.55)';
+  ctx.lineWidth = 2;
+  [a1, a2].forEach(function(a){
+    var q1 = pt(a, R - 16), q2 = pt(a, R + 16);
+    ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.stroke();
+  });
+}
+
+// 取两点之间的短弧（跟着偏差方向走），避免跨 0° 时画成整圈长弧
+function arcShort(a, b, radius){
+  var d = norm(b - a);
+  var s = d <= 180 ? a : b;
+  var e = d <= 180 ? a + d : b + (360 - d);
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, (s - 90) * Math.PI / 180, (e - 90) * Math.PI / 180, false);
+}
+
+function drawDeviation(){
+  if (dev > 0.5){
+    ctx.strokeStyle = dev <= PERFECT ? ACCENT : (dev <= NICE ? '#FFB15A' : '#B23A22');
+    ctx.lineWidth = 7;
+    arcShort(target, angle, R);
+    ctx.stroke();
+  }
+}
+
+function drawNeedle(t){
+  var popped = 0;
+  if (phase === 'judge'){
+    var k = Math.min(1, (t - flashTs) / 420);
+    popped = Math.max(0, 1 - k) * (1 - k);
+  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle * Math.PI / 180);
+
+  // 针刃
+  ctx.beginPath();
+  ctx.moveTo(0, -(R - 58));
+  ctx.lineTo(-8, -R + 2);
+  ctx.lineTo(8, -R + 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(240,233,218,.85)';
+  ctx.fill();
+
+  // 针头
+  ctx.beginPath();
+  ctx.arc(0, -R, 8.5 + popped * 4, 0, Math.PI * 2);
+  ctx.fillStyle = IVORY;
+  ctx.fill();
+
+  // 针头外圈余韵
+  ctx.beginPath();
+  ctx.arc(0, -R, 20 + popped * 18, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,74,40,' + (0.34 + popped * 0.4).toFixed(3) + ')';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function roundedRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawReadout(t){
+  if (phase === 'play'){
+    // 中心留白，只画一枚极淡的基准点
+    ctx.fillStyle = 'rgba(240,233,218,.10)';
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (phase !== 'judge') return;
+
+  var label;
+  if (dev <= PERFECT){ label = '刚好'; }
+  else if (dev <= NICE){ label = '就差一点'; }
+  else if (dev <= 22){ label = '还行'; }
+  else { label = '飘了'; }
+
+  var txt = dev.toFixed(1);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.font = '800 62px ' + SANS;
+  var wNum = ctx.measureText(txt).width;
+  ctx.font = '700 24px ' + SANS;
+  var wDeg = ctx.measureText('°').width;
+  var total = wNum + wDeg + 2;
+  var x0 = cx - total / 2;
+  var base = cy + 16;
+
+  ctx.font = '800 62px ' + SANS;
+  ctx.fillStyle = IVORY;
+  ctx.fillText(txt, x0, base);
+  ctx.font = '700 24px ' + SANS;
+  ctx.fillStyle = MUTED;
+  ctx.fillText('°', x0 + wNum + 2, base - 24);
+
+  if (label === '刚好'){
+    // 印章式「刚好」：轻微旋转 + 压入
+    var k = Math.min(1, (t - flashTs) / 300);
+    var s = 1.35 - 0.35 * k;
+    ctx.save();
+    ctx.translate(cx, cy + 64);
+    ctx.rotate(-0.075);
+    ctx.scale(s, s);
+    ctx.font = '800 18px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var tw = ctx.measureText(label).width;
+    var bwd = tw + 26, bh = 34;
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.4 + 0.6 * k;
+    roundedRect(-bwd / 2, -bh / 2, bwd, bh, 6);
+    ctx.stroke();
+    ctx.fillStyle = ACCENT;
+    ctx.fillText(label, 0, 1);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  } else {
+    spaced(label, cx, cy + 58, 3, 'center', MUTED, '600 15px ' + SANS);
+  }
+}
+
+function drawHeader(){
+  // 左上字标
+  spaced('刚刚好', 26, 66, 3, 'left', 'rgba(240,233,218,.72)', '700 15px ' + SANS);
+  // 右上针序
+  var label = ('0' + (round + 1)).slice(-2) + ' / 0' + ROUNDS.length;
+  ctx.font = '700 14px ' + SANS;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(240,233,218,.5)';
+  ctx.fillText(label, W - 26, 66);
+  // 右上五行线程点
+  for (var i = 0; i < ROUNDS.length; i++){
+    var x = W - 26 - (ROUNDS.length - 1 - i) * 16;
+    ctx.beginPath();
+    ctx.arc(x, 92, 3, 0, Math.PI * 2);
+    ctx.fillStyle = i < results.length ? (results[i] <= PERFECT ? ACCENT : 'rgba(240,233,218,.85)') : 'rgba(240,233,218,.18)';
+    ctx.fill();
+  }
+}
+
+function drawFooter(t){
+  var hy = cy + R + 62;
+  if (phase === 'play'){
+    if (t < hintUntil) spaced(hintText, cx, hy, 1.5, 'center', MUTED, '600 14px ' + SANS);
+  } else if (phase === 'judge'){
+    var s = round >= ROUNDS.length - 1 ? '点一下，看成绩' : '点一下，下一针';
+    spaced(s, cx, hy, 1.5, 'center', 'rgba(142,134,120,.85)', '600 14px ' + SANS);
+  }
+}
+
+function draw(t){
+  drawBackdrop();
+  drawDial();
+  if (phase === 'judge') drawDeviation();
+  drawNeedle(t);
+  drawReadout(t);
+  drawHeader();
+  drawFooter(t);
+}
+
+function loop(t){
+  if (phase === 'play'){
+    if (!startTs) startTs = t;
+    var cfg = ROUNDS[round];
+    var turned = Math.max(0, (t - startTs) / 1000 * cfg.speed);
+    angle = norm(cfg.dir > 0 ? turned : -turned);
+  }
+  draw(t);
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) return;
+  if (phase === 'play'){ startTs = 0; }
+});
+
+resize();
+startGame();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
