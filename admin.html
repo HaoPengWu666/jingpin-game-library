@@ -152,7 +152,10 @@
         </div>
         <div class="f full">
           <label class="lb" for="c-token">GitHub 令牌 <span class="hint">只填一次</span></label>
-          <input id="c-token" type="password" placeholder="github_pat_… 或 ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <div style="display:flex;gap:8px">
+            <input id="c-token" type="text" style="flex:1;min-width:0" placeholder="github_pat_… 或 ghp_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text">
+            <button type="button" id="btn-paste-token" style="flex:0 0 auto;white-space:nowrap">粘贴</button>
+          </div>
         </div>
       </div>
       <div class="row-btns">
@@ -276,6 +279,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="data/games.js"></script>
+<script src="data/device-config.js"></script>
 <script>
 (function(){
   var SEED_SITE = window.SITE || {};
@@ -309,8 +313,15 @@
   }
 
   // ---------- 状态 ----------
-  var cfg = { repo: '', branch: 'main', token: '' };
+  var cfg = { repo: '', branch: 'main', token: '', cleared: false };
   try { var c0 = JSON.parse(localStorage.getItem(K_CFG) || 'null'); if (c0) cfg = Object.assign(cfg, c0); } catch(e){}
+  // 装在手机 App 里时，APK 自带一份免填配置（线上网页没有这个文件，不会泄露）
+  var DEV = window.DEVICE_CFG || null;
+  if (DEV && !cfg.cleared){
+    if (!cfg.repo && DEV.repo) cfg.repo = DEV.repo;
+    if (!cfg.token && DEV.token) cfg.token = DEV.token;
+    if (DEV.branch) cfg.branch = DEV.branch;
+  }
   var site = clone(SEED_SITE);
   var games;
   try {
@@ -786,9 +797,30 @@
     toast(hasOnline() ? '已保存，可以点“读取线上数据”' : '已保存设置（还没填令牌）');
   });
   $('#btn-clear-cfg').addEventListener('click', function(){
-    cfg.token = ''; $('#c-token').value = '';
+    cfg.token = ''; cfg.cleared = true; $('#c-token').value = '';
     try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch(e){}
     refreshMode(); toast('令牌已清除');
+  });
+  $('#btn-paste-token').addEventListener('click', function(){
+    function fill(t){
+      t = String(t || '').trim();
+      if (!t){ toast('剪贴板里没有文字，先在设置里复制令牌再点粘贴'); return; }
+      var m = t.match(/gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+/);
+      if (m) t = m[0];
+      $('#c-token').value = t; saveCfg(); refreshMode();
+      toast(hasOnline() ? '已粘贴令牌，点“读取线上数据”' : '已粘贴，点“保存设置”');
+    }
+    try {
+      if (window.AndroidHost && window.AndroidHost.readClipboard){
+        fill(window.AndroidHost.readClipboard());
+        return;
+      }
+    } catch(e){}
+    if (navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(fill).catch(function(){ toast('读不到剪贴板，请长按输入框手动粘贴'); });
+    } else {
+      toast('请长按输入框手动粘贴');
+    }
   });
 
   async function pullRemote(){
