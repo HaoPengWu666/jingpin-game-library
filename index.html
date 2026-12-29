@@ -198,6 +198,35 @@
   .played{position:absolute;left:10px;bottom:10px;font-size:11px;font-weight:800;
     background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:2px 9px;line-height:1.5}
 
+  /* 人气：点赞 / 被玩次数 / 分享 / 排序 */
+  .bar-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .sort-sel{min-height:40px;padding:0 32px 0 13px;border:2px solid var(--ink);border-radius:999px;background:var(--card);
+    font:800 13px/1 var(--sans);color:var(--ink);cursor:pointer;-webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%2317191E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;background-position:right 12px center}
+  .sort-sel:hover{background-color:var(--paper-2)}
+  .cheer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+  .lbt{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:999px;
+    border:2px solid var(--ink);background:var(--card);font:800 12.5px/1 var(--sans);color:var(--ink);cursor:pointer;
+    transition:background .16s ease,transform .16s ease}
+  .lbt:hover{background:var(--paper-2)}
+  .lbt[aria-pressed="true"]{background:var(--accent)}
+  .lbt[aria-pressed="true"] svg path{fill:currentColor;stroke:currentColor}
+  .lbt svg,.pcnt svg,.shr svg{display:block;flex:0 0 auto}
+  .lbt .n,.pcnt .n{font-family:var(--mono);font-size:12px;font-weight:700}
+  .pcnt{display:inline-flex;align-items:center;gap:5px;font:700 12px/1 var(--sans);color:var(--muted);white-space:nowrap}
+  .pcnt .n{color:var(--ink)}
+  .shr{margin-left:auto;display:inline-flex;align-items:center;gap:4px;background:none;border:none;padding:4px 2px;
+    min-height:36px;font:700 12px/1 var(--sans);color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .shr:hover{color:var(--ink)}
+  .lbt.pop{animation:pop .42s cubic-bezier(.2,1.5,.4,1)}
+  .card.spot{animation:spot 2.6s ease both}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,14px);background:var(--ink);color:var(--card);
+    font:700 13px/1.4 var(--sans);padding:11px 16px;border-radius:999px;box-shadow:4px 4px 0 rgba(23,25,30,.3);
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:99;
+    max-width:calc(100vw - 40px);text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
   /* 反馈问题 / 评论区 */
   .fbbtn{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:none;border:none;
     padding:4px 0;margin:0;font:700 12.5px/1.4 var(--sans);color:var(--muted);cursor:pointer;
@@ -228,6 +257,9 @@
   @media(max-width:520px){ .hero{padding-top:14px} .promo b{font-size:15px} }
 
   @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.18)}62%{transform:scale(.94)}100%{transform:scale(1)}}
+  @keyframes spot{0%,58%{box-shadow:0 0 0 4px var(--accent),9px 9px 0 var(--ink)}100%{box-shadow:6px 6px 0 var(--ink)}}
+  @media(max-width:520px){ .shr{margin-left:0} }
   @media(prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     .card{animation:none}
@@ -254,6 +286,7 @@
       <div class="stats" aria-label="站点数据">
         <span class="stat"><b id="stat-games">0</b> 款收录</span>
         <span class="stat"><b id="stat-authors">0</b> 位作者</span>
+        <span class="stat"><b id="stat-plays">0</b> 次被玩</span>
         <span class="stat"><b id="stat-new">0</b> 本周新收</span>
         <span class="stat"><b>0</b> 个广告</span>
         <button type="button" class="stat idbtn" id="copy-id" title="点击复制站长抖音号">
@@ -281,7 +314,14 @@
 
     <section class="bar" aria-label="按标签筛选">
       <div class="chips" id="chips" role="group" aria-label="标签"></div>
-      <span class="count" id="count">0 款</span>
+      <div class="bar-r">
+        <select class="sort-sel" id="sort" aria-label="排序方式">
+          <option value="new">最新收录</option>
+          <option value="hot">最多人玩</option>
+          <option value="like">最多点赞</option>
+        </select>
+        <span class="count" id="count">0 款</span>
+      </div>
     </section>
 
     <section class="grid" id="grid" aria-live="polite"></section>
@@ -352,6 +392,107 @@
   function savePlayed(){ try { localStorage.setItem(PLAYED_KEY, JSON.stringify(played)); } catch(e){} }
   function playedCount(){ return GAMES.filter(function(g){ return played[g.id]; }).length; }
 
+  // 本地状态：点赞（on=是否点着；hit=有没有向服务器记过这笔，防止反复点刷数）
+  var LIKED_KEY = 'jgl.liked.v2';
+  var likeState = {};
+  try { likeState = JSON.parse(localStorage.getItem(LIKED_KEY) || '{}') || {}; } catch(e){ likeState = {}; }
+  function saveLiked(){ try { localStorage.setItem(LIKED_KEY, JSON.stringify(likeState)); } catch(e){} }
+
+  // 人气计数：点赞数 / 被玩次数（匿名公共计数器，无需登录）
+  var CNT_NS = 'jingpin-gl-1284806040';
+  var CNT_API = 'https://abacus.jasoncameron.dev';
+  var CNT_CACHE_KEY = 'jgl.counts.v1';
+  var counts = {}; // id -> { play: 数字|undefined(没回来)|-1(失败), like: 同 }
+  var sortMode = 'new';
+
+  function shownLike(id){
+    var c = counts[id] || {};
+    if (c.like === -1) return '—';
+    if (typeof c.like !== 'number') return '…';
+    var s = likeState[id];
+    var off = (s && s.hit && !s.on) ? 1 : 0;
+    return String(Math.max(0, c.like - off));
+  }
+  function shownPlay(id){
+    var c = counts[id] || {};
+    if (c.play === -1) return '—';
+    if (typeof c.play !== 'number') return '…';
+    return String(c.play);
+  }
+  function likeNum(id){
+    var s = String(shownLike(id));
+    var n = parseInt(s, 10);
+    return isFinite(n) ? n : 0;
+  }
+  function playNum(id){
+    var s = String(shownPlay(id));
+    var n = parseInt(s, 10);
+    return isFinite(n) ? n : 0;
+  }
+  function saveCountCache(){
+    try { sessionStorage.setItem(CNT_CACHE_KEY, JSON.stringify({ ts: Date.now(), counts: counts })); } catch(e){}
+  }
+  function paintTotals(){
+    var el = document.getElementById('stat-plays');
+    if (!el) return;
+    var tot = 0;
+    GAMES.forEach(function(g){ tot += playNum(g.id); });
+    el.textContent = tot;
+  }
+  function cardById(id){
+    var out = [];
+    Array.prototype.forEach.call(grid.children, function(c){
+      if (c.getAttribute && c.getAttribute('data-id') === id) out.push(c);
+    });
+    return out;
+  }
+  function paintCount(id){
+    cardById(id).forEach(function(card){
+      var l = card.querySelector('.lbt');
+      if (l){
+        var on = !!(likeState[id] && likeState[id].on);
+        l.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var ln = l.querySelector('[data-lcnt]'); if (ln) ln.textContent = shownLike(id);
+      }
+      var pn = card.querySelector('[data-pcnt]'); if (pn) pn.textContent = shownPlay(id);
+    });
+    paintTotals();
+  }
+  function fetchCounter(id, key){
+    return fetch(CNT_API + '/get/' + CNT_NS + '/' + key + '-' + encodeURIComponent(id))      .then(function(r){
+        if (r.status === 404) return { value: 0 };
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(j){ return typeof j.value === 'number' ? j.value : 0; });
+  }
+  function loadCounts(force){
+    var fresh = false;
+    try {
+      var cc = JSON.parse(sessionStorage.getItem(CNT_CACHE_KEY) || 'null');
+      if (cc && cc.counts && cc.ts && (Date.now() - cc.ts) < 10 * 60 * 1000){ counts = cc.counts; fresh = true; }
+    } catch(e){}
+    if (fresh && !force){ return; }
+    var jobs = [];
+    GAMES.forEach(function(g){
+      ['play', 'like'].forEach(function(key){
+        jobs.push(fetchCounter(g.id, key).then(function(v){
+          (counts[g.id] = counts[g.id] || {})[key] = v;
+          paintCount(g.id);
+        }).catch(function(){
+          var c = counts[g.id] = counts[g.id] || {};
+          if (typeof c[key] !== 'number') c[key] = -1;
+          paintCount(g.id);
+        }));
+      });
+    });
+    Promise.all(jobs).then(function(){
+      saveCountCache();
+      GAMES.forEach(function(g){ paintCount(g.id); });
+      if (sortMode !== 'new') rerenderQuiet();
+    });
+  }
+
   // 站点文案注入
   var map = { name: SITE.name, desc: SITE.desc, owner: SITE.ownerName,
               ownerId: SITE.ownerDouyinId, contact: SITE.contactText, takedown: SITE.takedownNote };
@@ -367,6 +508,17 @@
   var ICON_PLAY = '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.6l7 4.4-7 4.4z" fill="currentColor"/></svg>';
   var ICON_OUT = '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 3h6.5v6.5M11 3L3 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICON_CHAT = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 3.2h11.6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.2l-3.3 2.6v-2.6H2.2a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  var ICON_HEART = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.4S2.1 9.7 2.1 5.9A3.2 3.2 0 0 1 8 4.1a3.2 3.2 0 0 1 5.9 1.8c0 3.8-5.9 7.5-5.9 7.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+  var ICON_WATCH = '<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M4.6 2.7l7 4.3-7 4.3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+  var ICON_SHARE = '<svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M5.2 8.4L9.6 4M9.6 4H6.2M9.6 4v3.4M11.2 8.2v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function toast(msg){
+    var el = document.getElementById('toast');
+    if (!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add('on');
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.classList.remove('on'); }, 2400);
+  }
 
   function isNew(g){
     if (!g.added) return false;
@@ -437,6 +589,13 @@
             (idText ? '<em>' + esc(idText) + '</em>' : '') +
           '</span>' +
         '</div>' +
+        '<div class="cheer">' +
+          '<button type="button" class="lbt" data-like="' + esc(g.id) + '" aria-pressed="' + (likeState[g.id] && likeState[g.id].on ? 'true' : 'false') + '" aria-label="给《' + esc(g.title) + '》点赞">' +
+            ICON_HEART + '<span class="n" data-lcnt="' + esc(g.id) + '">' + esc(shownLike(g.id)) + '</span>' +
+          '</button>' +
+          '<span class="pcnt" title="被点开的次数">' + ICON_WATCH + '<span class="n" data-pcnt="' + esc(g.id) + '">' + esc(shownPlay(g.id)) + '</span> 次被玩</span>' +
+          '<button type="button" class="shr" data-share="' + esc(g.id) + '" aria-label="复制《' + esc(g.title) + '》的链接">' + ICON_SHARE + '分享</button>' +
+        '</div>' +
         metaLine +
         (primary ? '<div class="acts">' + primary + '</div>' : '') +
         (sec ? '<div class="acts sec">' + sec + '</div>' : '') +
@@ -504,8 +663,19 @@
 
   function visibleGames(){ return GAMES.filter(matches); }
 
+  function sortList(list){
+    if (sortMode === 'new') return list;
+    return list.slice().sort(function(a, b){
+      var av = sortMode === 'like' ? likeNum(a.id) : playNum(a.id);
+      var bv = sortMode === 'like' ? likeNum(b.id) : playNum(b.id);
+      if (bv !== av) return bv - av;
+      var ta = Date.parse(a.added) || 0, tb = Date.parse(b.added) || 0;
+      return tb - ta;
+    });
+  }
+
   function render(){
-    var list = visibleGames();
+    var list = sortList(visibleGames());
     grid.innerHTML = list.map(cardHTML).join('') +
       (current === '全部' && !q && list.length < 6 ? EMPTY : '') +
       (!list.length ? '<p class="empty-msg">没找到，换个词试试；或者 <a href="#submit">推荐一个</a>。</p>' : '');
@@ -574,13 +744,111 @@
     window.open(safeUrl(g.play) || safeUrl(g.video) || '#', '_blank', 'noopener');
   });
 
+  // 点赞 / 分享 / 记录被玩次数
+  function toggleLike(btn){
+    var id = btn.getAttribute('data-like');
+    if (!id) return;
+    var s = likeState[id];
+    if (s && s.on){
+      s.on = false; saveLiked(); paintCount(id);
+      return;
+    }
+    var wasHit = !!(s && s.hit);
+    likeState[id] = { on: true, hit: wasHit };
+    btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+    if (wasHit){ saveLiked(); paintCount(id); return; }
+    var c = counts[id] = counts[id] || {};
+    var before = (typeof c.like === 'number' && c.like >= 0) ? c.like : null;
+    if (before != null){ c.like = before + 1; paintCount(id); }
+    fetch(CNT_API + '/hit/' + CNT_NS + '/like-' + encodeURIComponent(id))
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j){
+        if (j && typeof j.value === 'number') c.like = j.value;
+        likeState[id].hit = true; saveLiked(); saveCountCache(); paintCount(id);
+      })
+      .catch(function(){
+        delete likeState[id];
+        if (before != null) c.like = before; else if (c.like === before + 1) delete c.like;
+        saveLiked(); paintCount(id);
+        toast('网络不太好，没点上赞，再点一次试试');
+      });
+  }
+
+  function hitPlay(id){
+    var c = counts[id] = counts[id] || {};
+    if (typeof c.play === 'number' && c.play >= 0){ c.play += 1; paintCount(id); }
+    fetch(CNT_API + '/hit/' + CNT_NS + '/play-' + encodeURIComponent(id))
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j){
+        if (j && typeof j.value === 'number'){ c.play = j.value; saveCountCache(); paintCount(id); }
+      })
+      .catch(function(){});
+  }
+
+  function shareGame(btn){
+    var id = btn.getAttribute('data-share');
+    var url = location.href.split('#')[0] + '#g=' + encodeURIComponent(id);
+    function done(ok){
+      if (!ok){ toast('复制失败，长按地址栏复制当前链接'); return; }
+      toast('链接已复制，发给朋友就能直接打开这款');
+      var old = btn.innerHTML;
+      btn.innerHTML = ICON_SHARE + '已复制';
+      setTimeout(function(){ btn.innerHTML = old; }, 1800);
+    }
+    function fallback(){
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = url; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-999px';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy'); ta.remove(); done(ok);
+      } catch(e){ done(false); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){ done(true); }, fallback);
+    } else fallback();
+  }
+
+  function focusHash(){
+    var m = String(location.hash || '').match(/^#g=([A-Za-z0-9_-]+)/);
+    if (!m) return;
+    var id = m[1];
+    var cards = cardById(id);
+    if (!cards.length && (current !== '全部' || q)){
+      current = '全部'; q = ''; searchEl.value = '';
+      renderChips(); render();
+      cards = cardById(id);
+    }
+    if (!cards.length) return;
+    var el = cards[0];
+    setTimeout(function(){
+      el.classList.add('spot');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(function(){ el.classList.remove('spot'); }, 2900);
+    }, 300);
+  }
+
+  var sortEl = document.getElementById('sort');
+  if (sortEl){
+    sortEl.addEventListener('change', function(){
+      sortMode = sortEl.value;
+      rerenderQuiet();
+    });
+  }
+  window.addEventListener('hashchange', focusHash);
+
   // 点击「去玩」记一笔
   grid.addEventListener('click', function(e){
+    var likeBtn = e.target.closest('.lbt');
+    if (likeBtn){ toggleLike(likeBtn); return; }
+    var shBtn = e.target.closest('.shr');
+    if (shBtn){ shareGame(shBtn); return; }
     var a = e.target.closest('a.btn.primary');
     if (!a) return;
     var card = a.closest('.card');
     var id = card && card.getAttribute('data-id');
     if (!id) return;
+    hitPlay(id);
     if (!played[id]){
       played[id] = 1;
       savePlayed();
@@ -739,10 +1007,12 @@
     if (send) sendComment(send);
   });
 
+  loadCounts();
   renderChips();
   render();
   paintFbCounts();
   if (fbReady) reloadComments();
+  focusHash();
 })();
 </script>
 </body>
