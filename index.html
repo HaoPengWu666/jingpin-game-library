@@ -177,6 +177,17 @@
   .panel-note{margin:26px 0 0;padding-top:18px;border-top:1px dashed rgba(245,240,227,.28);
     font-size:13px;color:#CFC8B6}
 
+  /* 安卓客户端下载 */
+  .appbox{margin-top:28px;padding:18px;background:var(--card);border:2px solid var(--ink);
+    border-radius:16px;box-shadow:6px 6px 0 var(--ink)}
+  .appbox .k{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;
+    background:var(--accent);border:1.5px solid var(--ink);border-radius:999px;padding:2px 9px}
+  .appbox h2{margin:8px 0 6px;font-size:20px;line-height:1.25;font-weight:900;letter-spacing:-.01em}
+  .appbox p{margin:0;font-size:13.5px;line-height:1.65;color:var(--muted)}
+  .appbox .appdl{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;
+    min-height:48px;width:100%;box-sizing:border-box;text-decoration:none}
+  .appnote{margin:10px 0 0;font-size:11.5px;line-height:1.6;color:var(--muted)}
+
   /* 页脚 */
   footer{margin-top:56px;padding:26px 0 40px;border-top:1px solid var(--line);
     color:var(--muted);font-size:12.5px;line-height:1.8}
@@ -376,6 +387,14 @@
       </div>
     </section>
   </main>
+
+  <section class="appbox" id="app" aria-labelledby="app-title">
+    <span class="k">安卓客户端</span>
+    <h2 id="app-title">喜欢用软件？装一个「精品游戏库」</h2>
+    <p>打开就是本站全部游戏，点进去直接玩。以后网站新收录的游戏会自动同步过来，不用更新 App。目前只有安卓版，苹果手机直接用网页就行。</p>
+    <a class="btn primary appdl" href="download/jingpin-game-library.apk" download>下载安卓版 App（约 0.3 MB）</a>
+    <p class="appnote">安装时如果手机提示“未知来源”或“外部应用”，点允许即可。软件只联网读取本站，不收集任何信息、不申请多余权限。</p>
+  </section>
 
   <footer>
     <p><b>说明：</b>本站只收录作品链接、作者视频与经核验的网页版小游戏，并标注作者；不搬运安装包、不修改代码、不商用任何作品，内容与版权归原作者所有。</p>
