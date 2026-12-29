@@ -168,7 +168,7 @@
   .panel h2{margin:0;font-size:clamp(24px,4.4vw,34px);line-height:1.2;font-weight:900;letter-spacing:-.01em}
   .panel-lead{margin:12px 0 0;max-width:36em;color:#CFC8B6;font-size:15px}
   .steps{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:16px}
-  @media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr);gap:20px}}
+  @media(min-width:760px){.steps{grid-template-columns:repeat(2,1fr);gap:20px}}
   .steps li{display:flex;gap:12px;align-items:flex-start}
   .steps .n{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--accent);
     color:var(--ink);display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:13px}
@@ -370,19 +370,15 @@
       <div class="panel">
         <h2 id="submit-title">你的游戏，也想被收进来？</h2>
         <p class="panel-lead">不搬运作品文件、不改你的代码、不收一分钱。这里只做一张卡片：写上你的名字和抖音号，点“去玩”直接跳去你那儿。</p>
-        <p class="panel-lead" style="margin-top:8px"><b style="color:#FFFDF7">还能白拿两样：</b>每款游戏下面都有「评论」区，玩家直接评论说好玩在哪、哪里卡、哪关不合理，你照着改；卡片上挂着你的昵称、抖音号和主页，玩家点一下就能找到你。</p>
+        <p class="panel-lead" style="margin-top:8px"><b style="color:#FFFDF7">还能白拿三样：</b>卡片上挂着你的昵称、抖音号和主页，给你的抖音带流量；每款游戏下面都有「评论」区，玩家直接说好玩在哪、哪里卡、哪关不合理，你照着改；点“去玩”直接跳去你的作品页，给你的游戏和商家带人流量。</p>
         <ol class="steps">
           <li>
             <span class="n">1</span>
-            <div><b>把作品链接发我</b><p>抖音私信或评论都行，附一句“想被收录”。</p></div>
+            <div><b>把作品链接发我</b><p>抖音搜「路人戊」（抖音号 1284806040），私信或评论，把游戏链接发我就行。</p></div>
           </li>
           <li>
             <span class="n">2</span>
-            <div><b>商量怎么署名</b><p>用哪个昵称、要不要放头像、作品名怎么叫，全听你的。</p></div>
-          </li>
-          <li>
-            <span class="n">3</span>
-            <div><b>上架，或随时下架</b><p>同意之后才上。任何时候说一声，24 小时内撤掉，不留副本。</p></div>
+            <div><b>上架，或随时下架</b><p>收到链接我就直接做成卡片上架；任何时候说一声，24 小时内撤掉，不留副本。</p></div>
           </li>
         </ol>
         <div class="rules">
@@ -390,7 +386,7 @@
           <ul>
             <li><b>只收链接和视频。</b>官方作品页（抖音小站、B 站 Toy…）、作者自己发的视频，或者单文件网页版。不收 APK、EXE、压缩包、网盘包——这类东西没法验，一律不碰。</li>
             <li><b>链接先核验。</b>只上 https 或本站自带的网页；逐条打开确认不强制下载、不跳短链、不装任何东西；可疑的不放。</li>
-            <li><b>署名归作者。</b>昵称、抖音号、头像、主页、视频都由作者确认；想下架随时说，24 小时内撤掉。</li>
+            <li><b>署名归作者。</b>默认用你抖音主页的昵称和头像，想换或想下架随时说，24 小时内撤掉。</li>
           </ul>
         </div>
         <p class="panel-note">找站长：<b data-site="owner">路人戊</b>，抖音号 <b data-site="ownerId">1284806040</b>（在抖音里直接搜这串数字）。<span data-site="takedown">作者申请下架，24 小时内处理。</span></p>
@@ -402,7 +398,7 @@
     <span class="k">安卓客户端</span>
     <h2 id="app-title">喜欢用软件？装一个「精品游戏库」</h2>
     <p>打开就是本站全部游戏，点进去直接玩。以后网站新收录的游戏会自动同步过来，不用更新 App。目前只有安卓版，苹果手机直接用网页就行。</p>
-    <a class="btn primary appdl" href="download/jingpin-game-library.apk" download>下载安卓版 App（约 0.3 MB）</a>
+    <a class="btn primary appdl" href="https://haopengwu666.github.io/jingpin-game-library/download/jingpin-game-library.apk" download>下载安卓版 App（约 0.3 MB）</a>
     <p class="appnote">安装时如果手机提示“未知来源”或“外部应用”，点允许即可。软件只联网读取本站，不收集任何信息、不申请多余权限。</p>
   </section>
 
@@ -419,6 +415,11 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
 <script>
 (function(){
   var SITE = window.SITE || {};
+  // 玩家版 App 里不显示“下载安卓版 App”区块（已经在 App 里了）
+  if (/Jingpin(?:Player)?App\//i.test(navigator.userAgent)){
+    var appBox = document.getElementById('app');
+    if (appBox) appBox.style.display = 'none';
+  }
   // 从管理台「看站点」过来时，右上角显示「返回管理」
   if (/[?&]from=admin(?:&|$)/.test(location.search)){
     var backA = document.getElementById('back-admin');
