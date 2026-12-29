@@ -861,6 +861,7 @@
   function gh(token, method, path, body){
     var opt = {
       method: method,
+      cache: 'no-store',
       headers: {
         'Authorization': 'Bearer ' + token,
         'Accept': 'application/vnd.github+json',
@@ -879,7 +880,8 @@
   }
 
   function ghGetFile(path, token){
-    return gh(token, 'GET', '/contents/' + path + '?ref=' + encodeURIComponent(cfg.branch))
+    // 加时间戳 + no-store：刚删完马上重开 App，也不会读到 GitHub 接口 60 秒内的旧缓存
+    return gh(token, 'GET', '/contents/' + path + '?ref=' + encodeURIComponent(cfg.branch) + '&_=' + Date.now())
       .catch(function(err){
         if (/404|Not Found/i.test(err.message)) return null;
         throw err;
