@@ -5,7 +5,7 @@ window.SITE = {
   "desc": "只收玩家自己做的小游戏：标注作者和抖音号，能玩的直接给链接，暂时玩不了的给作者视频。每款都经作者同意，每个链接都核验过。",
   "ownerName": "路人戊",
   "ownerDouyinId": "1284806040",
-  "ownerUrl": "https://www.douyin.com/search/1284806040?type=user",
+  "ownerUrl": "https://www.douyin.com/user/MS4wLjABAAAAgIIGD24bx7GBjtl-81nFup7uTu33zrZk4CRD1bfizMg",
   "contactText": "抖音私信",
   "takedownNote": "作者申请下架，24 小时内处理。",
   "featured": {
@@ -27,8 +27,8 @@ window.GAMES = [
       "name": "路人戊",
       "douyinId": "1284806040",
       "handle": "",
-      "avatar": "",
-      "url": "https://www.douyin.com/search/1284806040?type=user"
+      "avatar": "assets/avatars/owner-lurenwu.jpg",
+      "url": "https://www.douyin.com/user/MS4wLjABAAAAgIIGD24bx7GBjtl-81nFup7uTu33zrZk4CRD1bfizMg"
     },
     "play": "games/gangganghao.html",
     "video": "assets/gangganghao-demo.mp4",
@@ -51,8 +51,8 @@ window.GAMES = [
       "name": "路人戊",
       "douyinId": "1284806040",
       "handle": "",
-      "avatar": "",
-      "url": "https://www.douyin.com/search/1284806040?type=user"
+      "avatar": "assets/avatars/owner-lurenwu.jpg",
+      "url": "https://www.douyin.com/user/MS4wLjABAAAAgIIGD24bx7GBjtl-81nFup7uTu33zrZk4CRD1bfizMg"
     },
     "play": "games/shoubu-tijian.html",
     "video": "",
