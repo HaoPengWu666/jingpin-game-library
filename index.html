@@ -253,6 +253,9 @@
   .fb-form button:disabled{opacity:.55;cursor:not-allowed}
   .fb-hint{font-size:11.5px;color:var(--muted);margin:0;line-height:1.5}
   .fb-hint.err{color:var(--err,#A3231B);font-weight:700}
+  .fb-del{margin-left:auto;background:none;border:none;padding:4px 2px;font:700 11.5px/1 var(--sans);
+    color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .fb-del:hover{color:#A3231B}
   html.noanim .card{animation:none}
   @media(max-width:520px){ .hero{padding-top:14px} .promo b{font-size:15px} }
 
@@ -882,6 +885,16 @@
   var openFb = {};
   var FB_NICK_KEY = 'jgl.fb.nick';
   var FB_LAST_KEY = 'jgl.fb.last';
+  var FB_MINE_KEY = 'jgl.fb.mine.v1';
+  var mine = {};
+  try { mine = JSON.parse(localStorage.getItem(FB_MINE_KEY) || '{}') || {}; } catch(e){ mine = {}; }
+  function saveMine(){ try { localStorage.setItem(FB_MINE_KEY, JSON.stringify(mine)); } catch(e){} }
+  function genSecret(){
+    var a = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+    else for (var i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256);
+    return Array.prototype.map.call(a, function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
 
   function fbHeaders(extra){
     var h = { 'apikey': FB_KEY, 'Authorization': 'Bearer ' + FB_KEY };
@@ -903,7 +916,8 @@
     var h = '';
     if (list.length){
       h += '<div class="fb-list">' + list.map(function(c){
-        return '<div class="fb-item"><div class="fb-head"><b>' + esc(c.nickname || '匿名玩家') + '</b><time>' + esc(fbTime(c.created_at)) + '</time></div>' +
+        var own = mine[c.id] ? '<button type="button" class="fb-del" data-fbdel="' + esc(c.id) + '">删除</button>' : '';
+        return '<div class="fb-item"><div class="fb-head"><b>' + esc(c.nickname || '匿名玩家') + '</b><time>' + esc(fbTime(c.created_at)) + '</time>' + own + '</div>' +
           '<p>' + esc(c.body) + '</p></div>';
       }).join('') + '</div>';
     } else {
@@ -970,14 +984,17 @@
     try { if ((nickEl.value || '').trim()) localStorage.setItem(FB_NICK_KEY, (nickEl.value || '').trim()); } catch(e){}
     var old = btn.textContent;
     btn.disabled = true; btn.textContent = '发送中…';
-    fetch(FB_URL + '/rest/v1/comments', {
+    var secret = genSecret();
+    fetch(FB_URL + '/rest/v1/rpc/add_comment', {
       method: 'POST',
-      headers: fbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
-      body: JSON.stringify({ game_id: id, nickname: nick, body: body })
+      headers: fbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ p_game: id, p_nick: nick, p_body: body, p_token: secret })
     }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function(rows){
+      .then(function(res){
         try { localStorage.setItem(FB_LAST_KEY, String(Date.now())); } catch(e){}
-        var row = (Array.isArray(rows) && rows[0]) ? rows[0] : { id: 'tmp' + Date.now(), game_id: id, nickname: nick, body: body, created_at: new Date().toISOString() };
+        var row = (res && typeof res === 'object' && res.id != null) ? res
+          : { id: 'tmp' + Date.now(), game_id: id, nickname: nick, body: body, created_at: new Date().toISOString() };
+        if (res && res.id != null){ mine[res.id] = secret; saveMine(); }
         (fbByGame[id] = fbByGame[id] || []).unshift(row);
         Array.prototype.forEach.call(document.querySelectorAll('.fb'), function(p){
           if (p.getAttribute('data-fbp') === id) p.innerHTML = fbHTML(id);
@@ -987,6 +1004,40 @@
       .catch(function(){
         btn.disabled = false; btn.textContent = old;
         if (hintEl){ hintEl.textContent = '发送失败，检查网络后再试'; hintEl.className = 'fb-hint err'; }
+      });
+  }
+
+  function deleteOwnComment(btn){
+    var id = btn.getAttribute('data-fbdel');
+    var secret = mine[id];
+    if (!secret) return;
+    if (!window.confirm('删掉你这条留言？')) return;
+    var old = btn.textContent;
+    btn.disabled = true; btn.textContent = '删除中…';
+    fetch(FB_URL + '/rest/v1/rpc/delete_comment', {
+      method: 'POST',
+      headers: fbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ p_id: Number(id), p_token: secret })
+    }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(ok){
+        if (ok !== true) throw new Error('no');
+        delete mine[id]; saveMine();
+        var gid = null;
+        Object.keys(fbByGame).forEach(function(k){
+          fbByGame[k] = (fbByGame[k] || []).filter(function(c){
+            if (String(c.id) === String(id)){ gid = k; return false; }
+            return true;
+          });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.fb'), function(p){
+          if (p.getAttribute('data-fbp') === gid) p.innerHTML = fbHTML(gid);
+        });
+        paintFbCounts();
+        toast('留言已删除');
+      })
+      .catch(function(){
+        btn.disabled = false; btn.textContent = old;
+        toast('删除失败，刷新后再试');
       });
   }
 
@@ -1005,6 +1056,8 @@
     }
     var send = e.target.closest('[data-fbsend]');
     if (send) sendComment(send);
+    var del = e.target.closest('[data-fbdel]');
+    if (del) deleteOwnComment(del);
   });
 
   loadCounts();

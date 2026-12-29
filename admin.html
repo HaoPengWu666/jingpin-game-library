@@ -275,6 +275,21 @@
     </div>
     <div class="log" id="log"></div>
   </section>
+
+  <details class="card" id="fb-admin">
+    <summary>评论区管理（删留言）</summary>
+    <div class="inner">
+      <p class="sub">站长管理口令只填一次。读取全部留言后，看到乱说的点「删除」就撤掉；玩家自己发的那条，他自己手机上也能删。</p>
+      <div class="f">
+        <label class="lb" for="fb-key">站长管理口令</label>
+        <div style="display:flex;gap:8px">
+          <input id="fb-key" type="text" placeholder="jp-…" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0">
+          <button type="button" id="fb-load" style="flex:0 0 auto;white-space:nowrap">读取留言</button>
+        </div>
+      </div>
+      <div class="list" id="fb-list" style="margin-top:12px"></div>
+    </div>
+  </details>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -891,6 +906,97 @@
     }
   }
   $('#btn-commit').addEventListener('click', commitAll);
+
+  // ---------- 评论区管理 ----------
+  var FB_ADMIN_KEY_SAVED = 'jgl.fbkey.v1';
+  var fbRows = [];
+  try { var fk0 = localStorage.getItem(FB_ADMIN_KEY_SAVED) || ''; if (fk0) $('#fb-key').value = fk0; } catch(e){}
+
+  function fbCfg(){
+    var c = (site && site.comments) || {};
+    var url = String(c.url || '').replace(/\/+$/, '');
+    var key = String(c.anonKey || '');
+    if (!/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(url) || !key) return null;
+    return { url: url, key: key };
+  }
+  function fbAdminHeaders(cfg, extra){
+    var h = { 'apikey': cfg.key, 'Authorization': 'Bearer ' + cfg.key };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function fbWhen(iso){
+    var t = Date.parse(iso);
+    if (!isFinite(t)) return '';
+    var d = new Date(t);
+    return (d.getMonth() + 1) + '-' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function gameTitle(id){
+    for (var i = 0; i < games.length; i++) if (games[i].id === id) return games[i].title || id;
+    return id;
+  }
+  function paintFbList(){
+    var el = $('#fb-list');
+    if (!el) return;
+    if (!fbRows.length){ el.innerHTML = '<p class="sub" style="margin:0">还没有人留言。</p>'; return; }
+    el.innerHTML = fbRows.map(function(c){
+      return '<div class="item"><div class="meta" style="min-width:0;flex:1">' +
+        '<b>' + esc(c.nickname || '匿名玩家') + ' · ' + esc(gameTitle(c.game_id)) + '</b>' +
+        '<span>' + esc(fbWhen(c.created_at)) + ' · #' + esc(c.id) + '</span>' +
+        '<span style="white-space:normal;text-overflow:clip;color:var(--ink);font-size:13.5px;line-height:1.5;margin-top:5px">' + esc(c.body) + '</span>' +
+      '</div><div class="ops"><button type="button" class="del" data-fbhide="' + esc(c.id) + '">删除</button></div></div>';
+    }).join('');
+  }
+  async function loadAllComments(){
+    var cfg = fbCfg();
+    if (!cfg){ toast('还没配置评论区（SITE.comments 为空，先把 Supabase 那两串填进 data/games.js）'); return; }
+    var btn = $('#fb-load');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = '读取中…';
+    try {
+      var r = await fetch(cfg.url + '/rest/v1/comments?select=id,game_id,nickname,body,created_at&order=created_at.desc&limit=300', { headers: fbAdminHeaders(cfg) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      fbRows = await r.json();
+      if (!Array.isArray(fbRows)) fbRows = [];
+      paintFbList();
+      toast('读到 ' + fbRows.length + ' 条留言');
+    } catch(err){
+      toast('读取失败：' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '读取留言';
+    }
+  }
+  async function hideComment(btn){
+    var id = btn.getAttribute('data-fbhide');
+    var key = ($('#fb-key').value || '').trim();
+    if (!key){ toast('先填站长管理口令'); return; }
+    var cfg = fbCfg();
+    if (!cfg){ toast('还没配置评论区'); return; }
+    if (!window.confirm('删除这条留言？删除后网站上立刻消失。')) return;
+    var old = btn.textContent;
+    btn.disabled = true; btn.textContent = '删除中…';
+    try {
+      var r = await fetch(cfg.url + '/rest/v1/rpc/admin_delete_comment', {
+        method: 'POST',
+        headers: fbAdminHeaders(cfg, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ p_id: Number(id), p_key: key })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var ok = await r.json();
+      if (ok !== true){ toast('口令不对，没删成'); btn.disabled = false; btn.textContent = old; return; }
+      try { localStorage.setItem(FB_ADMIN_KEY_SAVED, key); } catch(e){}
+      fbRows = fbRows.filter(function(x){ return String(x.id) !== String(id); });
+      paintFbList();
+      toast('已删除');
+    } catch(err){
+      btn.disabled = false; btn.textContent = old;
+      toast('删除失败：' + err.message);
+    }
+  }
+  $('#fb-load').addEventListener('click', loadAllComments);
+  $('#fb-list').addEventListener('click', function(e){
+    var b = e.target.closest('[data-fbhide]');
+    if (b) hideComment(b);
+  });
 
   refreshMode();
   setType('play');
