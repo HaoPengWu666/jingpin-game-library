@@ -368,7 +368,10 @@
   </footer>
 </div>
 
-<script src="data/games.js"></script>
+<script>
+// 给数据文件加时间戳，避免更新后浏览器还读 10 分钟前的旧缓存
+document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
+</script>
 <script>
 (function(){
   var SITE = window.SITE || {};
