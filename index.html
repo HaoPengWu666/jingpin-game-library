@@ -197,6 +197,33 @@
   .tag.new{background:var(--accent)}
   .played{position:absolute;left:10px;bottom:10px;font-size:11px;font-weight:800;
     background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:2px 9px;line-height:1.5}
+
+  /* 反馈问题 / 评论区 */
+  .fbbtn{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:none;border:none;
+    padding:4px 0;margin:0;font:700 12.5px/1.4 var(--sans);color:var(--muted);cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;min-height:38px}
+  .fbbtn:hover{color:var(--ink)}
+  .fbbtn svg{display:block;flex:0 0 auto}
+  .fb{border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+  .fb[hidden]{display:none}
+  .fb-list{display:flex;flex-direction:column;gap:8px;max-height:250px;overflow:auto}
+  .fb-item{background:var(--paper-2);border-radius:8px;padding:7px 9px;font-size:12.5px;line-height:1.5}
+  .fb-item .fb-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .fb-item b{font-weight:800}
+  .fb-item time{color:var(--muted);font-size:11px;font-family:var(--mono)}
+  .fb-item p{margin:2px 0 0;word-break:break-word;white-space:pre-wrap}
+  .fb-empty{font-size:12px;color:var(--muted);margin:0}
+  .fb-form{display:flex;flex-direction:column;gap:8px}
+  .fb-form input,.fb-form textarea{width:100%;border:2px solid var(--ink);border-radius:9px;background:var(--card);
+    padding:8px 10px;font:inherit;font-size:14px;min-height:42px;color:var(--ink);-webkit-appearance:none;appearance:none}
+  .fb-form textarea{resize:vertical;min-height:62px;line-height:1.5}
+  .fb-row{display:flex;gap:8px;align-items:stretch}
+  .fb-row input{flex:1;min-width:0}
+  .fb-form button{min-height:42px;padding:0 14px;border-radius:9px;border:2px solid var(--ink);
+    background:var(--ink);color:var(--card);font:800 13px/1 var(--sans);cursor:pointer;white-space:nowrap}
+  .fb-form button:disabled{opacity:.55;cursor:not-allowed}
+  .fb-hint{font-size:11.5px;color:var(--muted);margin:0;line-height:1.5}
+  .fb-hint.err{color:var(--err,#A3231B);font-weight:700}
   html.noanim .card{animation:none}
   @media(max-width:520px){ .hero{padding-top:14px} .promo b{font-size:15px} }
 
@@ -264,6 +291,7 @@
       <div class="panel">
         <h2 id="submit-title">你的游戏，也想被收进来？</h2>
         <p class="panel-lead">不搬运作品文件、不改你的代码、不收一分钱。这里只做一张卡片：写上你的名字和抖音号，点“去玩”直接跳去你那儿。</p>
+        <p class="panel-lead" style="margin-top:8px"><b style="color:#FFFDF7">还能白拿两样：</b>每款游戏下面都有「反馈问题」评论区，玩家直接留言说哪里卡、哪关不合理，你照着改；卡片上挂着你的昵称、抖音号和主页，玩家点一下就能找到你。</p>
         <ol class="steps">
           <li>
             <span class="n">1</span>
@@ -338,6 +366,7 @@
 
   var ICON_PLAY = '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.6l7 4.4-7 4.4z" fill="currentColor"/></svg>';
   var ICON_OUT = '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 3h6.5v6.5M11 3L3 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_CHAT = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 3.2h11.6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.2l-3.3 2.6v-2.6H2.2a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
   function isNew(g){
     if (!g.added) return false;
@@ -411,6 +440,8 @@
         metaLine +
         (primary ? '<div class="acts">' + primary + '</div>' : '') +
         (sec ? '<div class="acts sec">' + sec + '</div>' : '') +
+        '<button type="button" class="fbbtn" data-fb="' + esc(g.id) + '" aria-expanded="' + (openFb[g.id] ? 'true' : 'false') + '">' + ICON_CHAT + ' 反馈问题<span class="fbc" data-cnt="' + esc(g.id) + '"></span></button>' +
+        '<div class="fb" data-fbp="' + esc(g.id) + '"' + (openFb[g.id] ? '' : ' hidden') + '>' + fbHTML(g.id) + '</div>' +
       '</div>' +
     '</article>';
   }
@@ -573,8 +604,145 @@
     });
   }
 
+  // ---------- 反馈问题 / 评论区 ----------
+  var COMMENTS = SITE.comments || {};
+  var FB_URL = String(COMMENTS.url || '').replace(/\/+$/, '');
+  var FB_KEY = String(COMMENTS.anonKey || '');
+  var fbReady = !!(/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(FB_URL) && FB_KEY);
+  var fbLoaded = false;
+  var fbByGame = {};
+  var openFb = {};
+  var FB_NICK_KEY = 'jgl.fb.nick';
+  var FB_LAST_KEY = 'jgl.fb.last';
+
+  function fbHeaders(extra){
+    var h = { 'apikey': FB_KEY, 'Authorization': 'Bearer ' + FB_KEY };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function fbTime(iso){
+    var t = Date.parse(iso);
+    if (!isFinite(t)) return '';
+    var d = new Date(t), n = new Date();
+    var hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return (d.getFullYear() === n.getFullYear() ? '' : d.getFullYear() + '-') + (d.getMonth() + 1) + '-' + d.getDate() + ' ' + hm;
+  }
+  function fbHTML(id){
+    if (!fbReady){
+      return '<p class="fb-hint">评论区正在开通。发现问题可以先私信站长（抖音号 ' + esc(SITE.ownerDouyinId || '') + '），或在作者抖音号下留言。</p>';
+    }
+    var list = fbByGame[id] || [];
+    var h = '';
+    if (list.length){
+      h += '<div class="fb-list">' + list.map(function(c){
+        return '<div class="fb-item"><div class="fb-head"><b>' + esc(c.nickname || '匿名玩家') + '</b><time>' + esc(fbTime(c.created_at)) + '</time></div>' +
+          '<p>' + esc(c.body) + '</p></div>';
+      }).join('') + '</div>';
+    } else {
+      h += '<p class="fb-empty">还没有人反馈。玩的时候发现卡住、点不动、哪关不合理，写一句，作者能看到。</p>';
+    }
+    var nick = '';
+    try { nick = localStorage.getItem(FB_NICK_KEY) || ''; } catch(e){}
+    h += '<div class="fb-form">' +
+      '<div class="fb-row">' +
+        '<input class="fb-nick" maxlength="20" placeholder="怎么称呼你（留空=匿名玩家）" value="' + esc(nick) + '" aria-label="你的昵称">' +
+        '<button type="button" data-fbsend="' + esc(id) + '">发出</button>' +
+      '</div>' +
+      '<textarea class="fb-body" maxlength="300" placeholder="哪里卡、哪里不好玩、哪里点不动？写具体一点，作者好改" aria-label="反馈内容"></textarea>' +
+      '<p class="fb-hint">留言公开显示在这款游戏下面；别写手机号等隐私。作者会看到你的反馈。</p>' +
+    '</div>';
+    return h;
+  }
+  function paintFbCounts(){
+    Array.prototype.forEach.call(document.querySelectorAll('.fbc'), function(el){
+      var id = el.getAttribute('data-cnt');
+      var n = (fbByGame[id] || []).length;
+      el.textContent = n ? ' ' + n : '';
+    });
+  }
+  function reloadComments(){
+    if (!fbReady) return;
+    fetch(FB_URL + '/rest/v1/comments?select=id,game_id,nickname,body,created_at&order=created_at.desc&limit=1000', { headers: fbHeaders() })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(rows){
+        fbLoaded = true;
+        fbByGame = {};
+        (rows || []).forEach(function(c){
+          if (!c || !c.game_id) return;
+          (fbByGame[c.game_id] = fbByGame[c.game_id] || []).push(c);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.fb[data-fbp]'), function(p){
+          p.innerHTML = fbHTML(p.getAttribute('data-fbp'));
+        });
+        paintFbCounts();
+      })
+      .catch(function(){ /* 拉取失败保持空白，打开时仍可点发送 */ });
+  }
+  function sendComment(btn){
+    if (!fbReady) return;
+    var panel = btn.closest('.fb');
+    if (!panel) return;
+    var id = btn.getAttribute('data-fbsend');
+    var nickEl = panel.querySelector('.fb-nick');
+    var bodyEl = panel.querySelector('.fb-body');
+    var hintEl = panel.querySelector('.fb-hint');
+    var body = (bodyEl.value || '').trim();
+    var nick = (nickEl.value || '').trim() || '匿名玩家';
+    if (body.length < 2){
+      if (hintEl){ hintEl.textContent = '多写两句吧（至少 2 个字）'; hintEl.className = 'fb-hint err'; }
+      bodyEl.focus(); return;
+    }
+    if (body.length > 300) body = body.slice(0, 300);
+    var last = 0;
+    try { last = +(localStorage.getItem(FB_LAST_KEY) || 0); } catch(e){}
+    if (Date.now() - last < 15000){
+      if (hintEl){ hintEl.textContent = '刚发过一条，等十几秒再发下一条'; hintEl.className = 'fb-hint err'; }
+      return;
+    }
+    try { if ((nickEl.value || '').trim()) localStorage.setItem(FB_NICK_KEY, (nickEl.value || '').trim()); } catch(e){}
+    var old = btn.textContent;
+    btn.disabled = true; btn.textContent = '发送中…';
+    fetch(FB_URL + '/rest/v1/comments', {
+      method: 'POST',
+      headers: fbHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=representation' }),
+      body: JSON.stringify({ game_id: id, nickname: nick, body: body })
+    }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(rows){
+        try { localStorage.setItem(FB_LAST_KEY, String(Date.now())); } catch(e){}
+        var row = (Array.isArray(rows) && rows[0]) ? rows[0] : { id: 'tmp' + Date.now(), game_id: id, nickname: nick, body: body, created_at: new Date().toISOString() };
+        (fbByGame[id] = fbByGame[id] || []).unshift(row);
+        Array.prototype.forEach.call(document.querySelectorAll('.fb'), function(p){
+          if (p.getAttribute('data-fbp') === id) p.innerHTML = fbHTML(id);
+        });
+        paintFbCounts();
+      })
+      .catch(function(){
+        btn.disabled = false; btn.textContent = old;
+        if (hintEl){ hintEl.textContent = '发送失败，检查网络后再试'; hintEl.className = 'fb-hint err'; }
+      });
+  }
+
+  grid.addEventListener('click', function(e){
+    var b = e.target.closest('.fbbtn');
+    if (b){
+      var id = b.getAttribute('data-fb');
+      var open = !openFb[id];
+      openFb[id] = open;
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      Array.prototype.forEach.call(grid.querySelectorAll('.fb'), function(p){
+        if (p.getAttribute('data-fbp') === id){ p.hidden = !open; if (open) p.innerHTML = fbHTML(id); }
+      });
+      if (open && fbReady && !fbLoaded) reloadComments();
+      return;
+    }
+    var send = e.target.closest('[data-fbsend]');
+    if (send) sendComment(send);
+  });
+
   renderChips();
   render();
+  paintFbCounts();
+  if (fbReady) reloadComments();
 })();
 </script>
 </body>
