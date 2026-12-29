@@ -231,7 +231,7 @@
     max-width:calc(100vw - 40px);text-align:center}
   .toast.on{opacity:1;transform:translate(-50%,0)}
 
-  /* 反馈问题 / 评论区 */
+  /* 评论区 */
   .fbbtn{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:none;border:none;
     padding:4px 0;margin:0;font:700 12.5px/1.4 var(--sans);color:var(--muted);cursor:pointer;
     text-decoration:underline;text-underline-offset:3px;min-height:38px}
@@ -341,7 +341,7 @@
       <div class="panel">
         <h2 id="submit-title">你的游戏，也想被收进来？</h2>
         <p class="panel-lead">不搬运作品文件、不改你的代码、不收一分钱。这里只做一张卡片：写上你的名字和抖音号，点“去玩”直接跳去你那儿。</p>
-        <p class="panel-lead" style="margin-top:8px"><b style="color:#FFFDF7">还能白拿两样：</b>每款游戏下面都有「反馈问题」评论区，玩家直接留言说哪里卡、哪关不合理，你照着改；卡片上挂着你的昵称、抖音号和主页，玩家点一下就能找到你。</p>
+        <p class="panel-lead" style="margin-top:8px"><b style="color:#FFFDF7">还能白拿两样：</b>每款游戏下面都有「评论」区，玩家直接评论说好玩在哪、哪里卡、哪关不合理，你照着改；卡片上挂着你的昵称、抖音号和主页，玩家点一下就能找到你。</p>
         <ol class="steps">
           <li>
             <span class="n">1</span>
@@ -617,7 +617,7 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
         metaLine +
         (primary ? '<div class="acts">' + primary + '</div>' : '') +
         (sec ? '<div class="acts sec">' + sec + '</div>' : '') +
-        '<button type="button" class="fbbtn" data-fb="' + esc(g.id) + '" aria-expanded="' + (openFb[g.id] ? 'true' : 'false') + '">' + ICON_CHAT + ' 反馈问题<span class="fbc" data-cnt="' + esc(g.id) + '"></span></button>' +
+        '<button type="button" class="fbbtn" data-fb="' + esc(g.id) + '" aria-expanded="' + (openFb[g.id] ? 'true' : 'false') + '">' + ICON_CHAT + ' 评论<span class="fbc" data-cnt="' + esc(g.id) + '"></span></button>' +
         '<div class="fb" data-fbp="' + esc(g.id) + '"' + (openFb[g.id] ? '' : ' hidden') + '>' + fbHTML(g.id) + '</div>' +
       '</div>' +
     '</article>';
@@ -890,7 +890,7 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
     });
   }
 
-  // ---------- 反馈问题 / 评论区 ----------
+  // ---------- 评论区 ----------
   var COMMENTS = SITE.comments || {};
   var FB_URL = String(COMMENTS.url || '').replace(/\/+$/, '');
   var FB_KEY = String(COMMENTS.anonKey || '');
@@ -925,7 +925,7 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
   }
   function fbHTML(id){
     if (!fbReady){
-      return '<p class="fb-hint">评论区正在开通。发现问题可以先私信站长（抖音号 ' + esc(SITE.ownerDouyinId || '') + '），或在作者抖音号下留言。</p>';
+      return '<p class="fb-hint">评论区正在开通。有问题可以先私信站长（抖音号 ' + esc(SITE.ownerDouyinId || '') + '），或在作者抖音号下评论。</p>';
     }
     var list = fbByGame[id] || [];
     var h = '';
@@ -936,17 +936,17 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
           '<p>' + esc(c.body) + '</p></div>';
       }).join('') + '</div>';
     } else {
-      h += '<p class="fb-empty">还没有人反馈。玩的时候发现卡住、点不动、哪关不合理，写一句，作者能看到。</p>';
+      h += '<p class="fb-empty">还没有人评论。玩的时候发现卡住、点不动、哪关不合理，或者觉得好玩，都写一句，作者能看到。</p>';
     }
     var nick = '';
     try { nick = localStorage.getItem(FB_NICK_KEY) || ''; } catch(e){}
     h += '<div class="fb-form">' +
       '<div class="fb-row">' +
         '<input class="fb-nick" maxlength="20" placeholder="怎么称呼你（留空=匿名玩家）" value="' + esc(nick) + '" aria-label="你的昵称">' +
-        '<button type="button" data-fbsend="' + esc(id) + '">发出</button>' +
+        '<button type="button" data-fbsend="' + esc(id) + '">发表</button>' +
       '</div>' +
-      '<textarea class="fb-body" maxlength="300" placeholder="哪里卡、哪里不好玩、哪里点不动？写具体一点，作者好改" aria-label="反馈内容"></textarea>' +
-      '<p class="fb-hint">留言公开显示在这款游戏下面；别写手机号等隐私。作者会看到你的反馈。</p>' +
+      '<textarea class="fb-body" maxlength="300" placeholder="好玩在哪、哪里卡、哪里点不动？写具体一点，作者好改" aria-label="评论内容"></textarea>' +
+      '<p class="fb-hint">评论公开显示在这款游戏下面；别写手机号等隐私。作者会看到你的评论。</p>' +
     '</div>';
     return h;
   }
@@ -1026,7 +1026,7 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
     var id = btn.getAttribute('data-fbdel');
     var secret = mine[id];
     if (!secret) return;
-    if (!window.confirm('删掉你这条留言？')) return;
+    if (!window.confirm('删掉你这条评论？')) return;
     var old = btn.textContent;
     btn.disabled = true; btn.textContent = '删除中…';
     fetch(FB_URL + '/rest/v1/rpc/delete_comment', {
@@ -1048,7 +1048,7 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
           if (p.getAttribute('data-fbp') === gid) p.innerHTML = fbHTML(gid);
         });
         paintFbCounts();
-        toast('留言已删除');
+        toast('评论已删除');
       })
       .catch(function(){
         btn.disabled = false; btn.textContent = old;
