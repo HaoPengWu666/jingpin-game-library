@@ -76,7 +76,7 @@ window.GAMES = [
       "douyinId": "55258407672",
       "handle": "",
       "avatar": "assets/avatars/g1798583099148-my99xt74.jpg",
-      "url": ""
+      "url": "https://www.douyin.com/user/MS4wLjABAAAAVgxFpO6xwmHz9o5zjkl-LQHGj3b6UJr0Am2JGd-PaaMvexgzr-n88GE4zoSWFdpj"
     },
     "cat": "创意设计",
     "tags": [],
