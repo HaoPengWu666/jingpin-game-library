@@ -492,7 +492,25 @@
 
   // ---------- 封面 ----------
   var coverDataUrl = '';
+  // 管理台里的封面/头像预览：相对路径（assets/...）要换成线上绝对地址，
+  // 否则在 APK 内置页里会去读安装包里的旧文件，新上传的图会显示破图。
+  function siteBase(){
+    var u = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');
+    if (/^https?:\/\//.test(u) && !/appassets\.androidplatform\.net/.test(u)) return u;
+    if (cfg && cfg.repo && cfg.repo.indexOf('/') > 0){
+      var p = cfg.repo.split('/');
+      return 'https://' + p[0].toLowerCase() + '.github.io/' + p[1] + '/';
+    }
+    return 'https://haopengwu666.github.io/jingpin-game-library/';
+  }
+  function mediaSrc(u){
+    if (!u) return '';
+    u = String(u);
+    if (/^(https?:|data:|blob:)/i.test(u) || u.indexOf('//') === 0) return u;
+    return siteBase() + u.replace(/^\.?\//, '');
+  }
   function showCover(src){
+    src = mediaSrc(src);
     var img = $('#cover-prev');
     img.onerror = function(){ img.classList.remove('on'); };
     if (src){ img.src = src; img.classList.add('on'); $('#btn-cover-clear').style.display = ''; }
@@ -515,7 +533,7 @@
   var avatarDataUrl = '', avatarKeep = '';
   function showAvatar(src){
     var el = $('#avatar-prev');
-    if (src) el.innerHTML = '<img src="' + esc(src) + '" alt="">';
+    if (src) el.innerHTML = '<img src="' + esc(mediaSrc(src)) + '" alt="">';
     else el.textContent = '无';
     $('#btn-avatar-clear').style.display = src ? '' : 'none';
   }
@@ -547,7 +565,7 @@
       if (g._pendingCover) badges += '<span class="badge warn">封面待上传</span>';
       if (g._pendingAvatar) badges += '<span class="badge warn">头像待上传</span>';
       return '<div class="item" data-id="' + esc(g.id) + '">' +
-        '<div class="thumb">' + (g.cover ? '<img src="' + esc(g.cover) + '" alt="">' : esc((g.title || '?').charAt(0))) + '</div>' +
+        '<div class="thumb">' + (g.cover ? '<img src="' + esc(mediaSrc(g.cover)) + '" alt="">' : esc((g.title || '?').charAt(0))) + '</div>' +
         '<div class="meta"><b>' + esc(g.title) + '</b>' +
           '<span>' + esc(a.name || '') + (a.douyinId ? ' · 抖音号 ' + esc(a.douyinId) : '') + '</span>' +
           '<div class="badges">' + badges + '</div>' +
