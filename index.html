@@ -132,7 +132,7 @@
   .btn svg{display:block}
 
   /* 站长抖音号 / 核验标记 / 收录规矩 */
-  .idbtn{cursor:pointer;font:inherit;color:var(--muted);align-items:center}
+  .idbtn{cursor:pointer;font:inherit;color:var(--muted);align-items:center;text-decoration:none}
   .idbtn b{margin-left:2px}
   .idbtn i{font-style:normal;font-size:11px;font-weight:800;line-height:1.5;color:var(--ink);
     border:1.5px solid var(--ink);border-radius:6px;padding:0 6px;background:var(--card);margin-left:4px}
@@ -304,6 +304,9 @@
         <span class="stat"><b id="stat-plays">0</b> 次被玩</span>
         <span class="stat"><b id="stat-new">0</b> 本周新收</span>
         <span class="stat"><b>0</b> 个广告</span>
+        <a class="stat idbtn" id="owner-home" href="https://www.douyin.com/user/MS4wLjABAAAAgIIGD24bx7GBjtl-81nFup7uTu33zrZk4CRD1bfizMg" target="_blank" rel="noopener" title="打开站长的抖音主页">
+          <span>站长主页</span><b data-site="ownerName">路人戊</b><i>↗</i>
+        </a>
         <button type="button" class="stat idbtn" id="copy-id" title="点击复制站长抖音号">
           <span>站长抖音号</span><b data-site="ownerId">1284806040</b><i>复制</i>
         </button>
@@ -517,8 +520,13 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
   }
 
   // 站点文案注入
-  var map = { name: SITE.name, desc: SITE.desc, owner: SITE.ownerName,
+  var map = { name: SITE.name, desc: SITE.desc, owner: SITE.ownerName, ownerName: SITE.ownerName,
               ownerId: SITE.ownerDouyinId, contact: SITE.contactText, takedown: SITE.takedownNote };
+  var ownerHome = document.getElementById('owner-home');
+  if (ownerHome){
+    if (SITE.ownerUrl) ownerHome.href = SITE.ownerUrl;
+    else ownerHome.style.display = 'none';
+  }
   Array.prototype.forEach.call(document.querySelectorAll('[data-site]'), function(el){
     var k = el.getAttribute('data-site');
     if (!map[k]) return;
