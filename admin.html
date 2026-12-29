@@ -277,14 +277,15 @@
   </section>
 
   <details class="card" id="fb-admin">
-    <summary>评论区管理（删留言）</summary>
+    <summary>评论区管理</summary>
     <div class="inner">
-      <p class="sub">站长管理口令只填一次。读取全部留言后，看到乱说的点「删除」就撤掉；玩家自己发的那条，他自己手机上也能删。</p>
-      <div class="f">
+      <p class="sub">打开自动读取全部评论，每 15 秒自动刷新一次，有新评论会提示。看到乱说的点「删除」，玩家刷新网站就看不到了；玩家自己发的那条，他手机上也能自己删。</p>
+      <p class="sub" id="fb-state" style="margin:0 0 10px"></p>
+      <div class="f" id="fb-key-row">
         <label class="lb" for="fb-key">站长管理口令</label>
         <div style="display:flex;gap:8px">
           <input id="fb-key" type="text" placeholder="jp-…" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0">
-          <button type="button" id="fb-load" style="flex:0 0 auto;white-space:nowrap">读取留言</button>
+          <button type="button" id="fb-load" style="flex:0 0 auto;white-space:nowrap">刷新评论</button>
         </div>
       </div>
       <div class="list" id="fb-list" style="margin-top:12px"></div>
@@ -342,7 +343,13 @@
       try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch(e){}
     }
   }
-  var site = clone(SEED_SITE);
+  // 评论区配置兜底：保存时即使老数据里丢了 SITE.comments，也会自动补回来，不会把线上评论区弄没
+  var DEFAULT_COMMENTS = { url: "https://ozcsmxzyrrpnjtqhvcuz.supabase.co", anonKey: "sb_publishable_-P2GiXuYWtNZQfffA9JRnw_XJ_JgbL_" };
+  function ensureComments(o){
+    if (o && (!o.comments || !o.comments.url || !o.comments.anonKey)) o.comments = clone(DEFAULT_COMMENTS);
+    return o;
+  }
+  var site = ensureComments(clone(SEED_SITE));
   var games;
   try {
     var saved = JSON.parse(localStorage.getItem(K_GAMES) || 'null');
@@ -876,7 +883,7 @@
       var w = {};
       var got = new Function('window', code + '; return { SITE: window.SITE, GAMES: window.GAMES };')(w);
       if (!got || !Array.isArray(got.GAMES)) throw new Error('线上文件格式不对');
-      if (got.SITE) site = got.SITE;
+      if (got.SITE) site = ensureComments(got.SITE);
       games = got.GAMES;
       saveLocal(); render(); resetForm();
       log('读取线上成功：' + games.length + ' 款');
@@ -937,7 +944,25 @@
   // ---------- 评论区管理 ----------
   var FB_ADMIN_KEY_SAVED = 'jgl.fbkey.v1';
   var fbRows = [];
-  try { var fk0 = localStorage.getItem(FB_ADMIN_KEY_SAVED) || ''; if (fk0) $('#fb-key').value = fk0; } catch(e){}
+  var fbLoading = false, fbLastCount = -1, fbTimer = 0;
+  try {
+    // APK 里自带评论管理口令：站长不用填，打开自动读、自动刷新；线上网页没有这个文件，所以外人拿不到口令
+    var devKey = (window.DEVICE_CFG && window.DEVICE_CFG.fbKey) || '';
+    if (devKey){
+      $('#fb-key').value = devKey;
+      var kr = $('#fb-key-row'); if (kr) kr.style.display = 'none';
+    } else {
+      var fk0 = localStorage.getItem(FB_ADMIN_KEY_SAVED) || '';
+      if (fk0) $('#fb-key').value = fk0;
+    }
+  } catch(e){}
+
+  function ensureFbTimer(){
+    if (fbTimer) return;
+    fbTimer = setInterval(function(){
+      if ($('#fb-admin').open && ($('#fb-key').value || '').trim()) loadAllComments(true);
+    }, 15000);
+  }
 
   function fbCfg(){
     var c = (site && site.comments) || {};
@@ -964,7 +989,7 @@
   function paintFbList(){
     var el = $('#fb-list');
     if (!el) return;
-    if (!fbRows.length){ el.innerHTML = '<p class="sub" style="margin:0">还没有人留言。</p>'; return; }
+    if (!fbRows.length){ el.innerHTML = '<p class="sub" style="margin:0">还没有人评论。</p>'; return; }
     el.innerHTML = fbRows.map(function(c){
       return '<div class="item"><div class="meta" style="min-width:0;flex:1">' +
         '<b>' + esc(c.nickname || '匿名玩家') + ' · ' + esc(gameTitle(c.game_id)) + '</b>' +
@@ -973,23 +998,36 @@
       '</div><div class="ops"><button type="button" class="del" data-fbhide="' + esc(c.id) + '">删除</button></div></div>';
     }).join('');
   }
-  async function loadAllComments(){
+  async function loadAllComments(silent){
     var cfg = fbCfg();
-    if (!cfg){ toast('还没配置评论区（SITE.comments 为空，先把 Supabase 那两串填进 data/games.js）'); return; }
+    if (!cfg){ if (!silent) toast('还没配置评论区（SITE.comments 为空，先把 Supabase 那两串填进 data/games.js）'); return; }
+    if (fbLoading) return;
+    fbLoading = true;
     var btn = $('#fb-load');
-    if (btn.disabled) return;
-    btn.disabled = true; btn.textContent = '读取中…';
+    if (!silent && btn){ btn.disabled = true; btn.textContent = '读取中…'; }
     try {
       var r = await fetch(cfg.url + '/rest/v1/comments?select=id,game_id,nickname,body,created_at&order=created_at.desc&limit=300', { headers: fbAdminHeaders(cfg) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      fbRows = await r.json();
-      if (!Array.isArray(fbRows)) fbRows = [];
+      var rows = await r.json();
+      if (!Array.isArray(rows)) rows = [];
+      var prev = fbLastCount;
+      fbRows = rows;
       paintFbList();
-      toast('读到 ' + fbRows.length + ' 条留言');
+      var st = $('#fb-state');
+      if (st) st.textContent = '已自动读取 ' + rows.length + ' 条 · ' + fbWhen(new Date().toISOString()) + ' 更新';
+      if (silent){
+        if (prev >= 0 && rows.length > prev) toast('有 ' + (rows.length - prev) + ' 条新评论');
+      } else {
+        toast('读到 ' + rows.length + ' 条评论');
+      }
+      fbLastCount = rows.length;
+      ensureFbTimer();
     } catch(err){
-      toast('读取失败：' + err.message);
+      if (!silent) toast('读取失败：' + err.message);
+      else { var st2 = $('#fb-state'); if (st2) st2.textContent = '自动刷新失败，稍后重试'; }
     } finally {
-      btn.disabled = false; btn.textContent = '读取留言';
+      fbLoading = false;
+      if (!silent && btn){ btn.disabled = false; btn.textContent = '刷新评论'; }
     }
   }
   async function hideComment(btn){
@@ -998,7 +1036,7 @@
     if (!key){ toast('先填站长管理口令'); return; }
     var cfg = fbCfg();
     if (!cfg){ toast('还没配置评论区'); return; }
-    if (!window.confirm('删除这条留言？删除后网站上立刻消失。')) return;
+    if (!window.confirm('删除这条评论？玩家刷新网页就看不到了。')) return;
     var old = btn.textContent;
     btn.disabled = true; btn.textContent = '删除中…';
     try {
@@ -1012,6 +1050,7 @@
       if (ok !== true){ toast('口令不对，没删成'); btn.disabled = false; btn.textContent = old; return; }
       try { localStorage.setItem(FB_ADMIN_KEY_SAVED, key); } catch(e){}
       fbRows = fbRows.filter(function(x){ return String(x.id) !== String(id); });
+      fbLastCount = fbRows.length;
       paintFbList();
       toast('已删除');
     } catch(err){
@@ -1019,11 +1058,19 @@
       toast('删除失败：' + err.message);
     }
   }
-  $('#fb-load').addEventListener('click', loadAllComments);
+  $('#fb-load').addEventListener('click', function(){ loadAllComments(false); });
   $('#fb-list').addEventListener('click', function(e){
     var b = e.target.closest('[data-fbhide]');
     if (b) hideComment(b);
   });
+
+  $('#fb-admin').addEventListener('toggle', function(){
+    if (this.open && ($('#fb-key').value || '').trim()) loadAllComments(true);
+  });
+  if (($('#fb-key').value || '').trim()){
+    $('#fb-admin').open = true;
+    loadAllComments(true);
+  }
 
   refreshMode();
   setType('play');
