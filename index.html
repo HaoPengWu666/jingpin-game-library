@@ -246,6 +246,16 @@
     opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:99;
     max-width:calc(100vw - 40px);text-align:center}
   .toast.on{opacity:1;transform:translate(-50%,0)}
+  /* 自绘确认弹窗：不依赖 WebView 原生 confirm（部分 WebView 不弹窗直接当取消） */
+  .confirm-mask{position:fixed;inset:0;background:rgba(23,25,30,.55);display:flex;align-items:center;justify-content:center;
+    padding:22px;z-index:120}
+  .confirm-box{width:100%;max-width:330px;background:var(--card);border:2px solid var(--ink);border-radius:16px;
+    box-shadow:5px 5px 0 var(--ink);padding:18px}
+  .confirm-box p{margin:0 0 16px;font-size:15px;font-weight:800;line-height:1.55;word-break:break-word}
+  .confirm-box .row{display:flex;gap:10px;justify-content:flex-end}
+  .confirm-box button{min-height:46px;min-width:92px;padding:0 16px;border:2px solid var(--ink);border-radius:11px;
+    background:var(--card);color:var(--ink);font:800 14px/1.2 var(--sans);cursor:pointer}
+  .confirm-box button.yes{background:#A3231B;color:#fff;border-color:#A3231B}
 
   /* 评论区 */
   .fbbtn{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:none;border:none;
@@ -568,6 +578,33 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
     el.textContent = msg; el.classList.add('on');
     clearTimeout(el._t);
     el._t = setTimeout(function(){ el.classList.remove('on'); }, 2400);
+  }
+
+  // 应用内确认弹窗（返回 Promise<boolean>）：网页和 App 的 WebView 表现一致
+  function askConfirm(msg, okText){
+    return new Promise(function(resolve){
+      var mask = document.createElement('div');
+      mask.className = 'confirm-mask';
+      mask.innerHTML = '<div class="confirm-box" role="dialog" aria-modal="true">' +
+        '<p class="confirm-msg"></p>' +
+        '<div class="row"><button type="button" class="no">取消</button>' +
+        '<button type="button" class="yes"></button></div></div>';
+      mask.querySelector('.confirm-msg').textContent = msg;
+      var yes = mask.querySelector('.yes');
+      yes.textContent = okText || '确定';
+      function done(v){
+        if (mask.parentNode) mask.parentNode.removeChild(mask);
+        document.removeEventListener('keydown', onKey);
+        resolve(v);
+      }
+      function onKey(e){ if (e.key === 'Escape') done(false); }
+      mask.addEventListener('click', function(e){ if (e.target === mask) done(false); });
+      mask.querySelector('.no').addEventListener('click', function(){ done(false); });
+      yes.addEventListener('click', function(){ done(true); });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(mask);
+      yes.focus();
+    });
   }
 
   function isNew(g){
@@ -1075,11 +1112,11 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
       });
   }
 
-  function deleteOwnComment(btn){
+  async function deleteOwnComment(btn){
     var id = btn.getAttribute('data-fbdel');
     var secret = mine[id];
     if (!secret) return;
-    if (!window.confirm('删掉你这条评论？')) return;
+    if (!(await askConfirm('删掉你这条评论？', '确定删除'))) return;
     var old = btn.textContent;
     btn.disabled = true; btn.textContent = '删除中…';
     fetch(FB_URL + '/rest/v1/rpc/delete_comment', {
