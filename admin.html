@@ -96,6 +96,16 @@
     background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:999px;font-size:13px;text-align:center;
     opacity:0;pointer-events:none;transition:all .2s ease;z-index:9}
   .toast.on{opacity:1;transform:translateX(-50%)}
+  /* 自绘确认弹窗：不依赖浏览器/WebView 原生 confirm（部分 WebView 不弹窗直接当取消） */
+  .confirm-mask{position:fixed;inset:0;background:rgba(23,25,30,.55);display:flex;align-items:center;justify-content:center;
+    padding:22px;z-index:99}
+  .confirm-box{width:100%;max-width:340px;background:var(--card);border:2px solid var(--ink);border-radius:16px;
+    box-shadow:5px 5px 0 var(--ink);padding:18px}
+  .confirm-box p{margin:0 0 16px;font-size:15px;font-weight:800;line-height:1.55;word-break:break-word}
+  .confirm-box .row{display:flex;gap:10px;justify-content:flex-end}
+  .confirm-box button{min-height:46px;min-width:92px;padding:0 16px}
+  .confirm-box button.yes{background:var(--err);color:#fff;border-color:var(--err)}
+  .confirm-box button.yes:hover{background:#871b14}
   .note{font-size:12px;color:var(--muted);line-height:1.65;margin:10px 0 0}
   .note code{background:var(--paper-2);border-radius:4px;padding:1px 5px;font-family:var(--mono);font-size:11px}
   .statusline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -319,9 +329,35 @@
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  function toast(msg){
+  function toast(msg, ms){
     var t = $('#toast'); t.textContent = msg; t.classList.add('on');
-    clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove('on'); }, 2200);
+    clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove('on'); }, ms || 2200);
+  }
+  // 应用内确认弹窗（返回 Promise<boolean>）：网页和 App 的 WebView 表现一致
+  function askConfirm(msg, okText){
+    return new Promise(function(resolve){
+      var mask = document.createElement('div');
+      mask.className = 'confirm-mask';
+      mask.innerHTML = '<div class="confirm-box" role="dialog" aria-modal="true">' +
+        '<p class="confirm-msg"></p>' +
+        '<div class="row"><button type="button" class="no">取消</button>' +
+        '<button type="button" class="yes"></button></div></div>';
+      mask.querySelector('.confirm-msg').textContent = msg;
+      var yes = mask.querySelector('.yes');
+      yes.textContent = okText || '确定';
+      function done(v){
+        if (mask.parentNode) mask.parentNode.removeChild(mask);
+        document.removeEventListener('keydown', onKey);
+        resolve(v);
+      }
+      function onKey(e){ if (e.key === 'Escape') done(false); }
+      mask.addEventListener('click', function(e){ if (e.target === mask) done(false); });
+      mask.querySelector('.no').addEventListener('click', function(){ done(false); });
+      yes.addEventListener('click', function(){ done(true); });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(mask);
+      yes.focus();
+    });
   }
   function log(msg){
     var el = $('#log'); el.classList.add('on');
@@ -362,6 +398,7 @@
     games = Array.isArray(saved) ? saved : clone(SEED_GAMES);
   } catch(e){ games = clone(SEED_GAMES); }
   var editingId = null;
+  var dataRev = 0; // 本地编辑/删除计数，防止自动读取线上数据时覆盖刚做的操作
   var entryType = 'play';
 
   function saveLocal(){ try { localStorage.setItem(K_GAMES, JSON.stringify(games)); } catch(e){ toast('本地存储满了，删几张封面或连 GitHub'); } }
@@ -698,7 +735,7 @@
     if (pendingAvatar){ entry._pendingAvatar = true; entry._avatarDataUrl = avatarDataUrl; }
     else { delete entry._pendingAvatar; delete entry._avatarDataUrl; }
 
-    saveLocal(); render();
+    dataRev++; saveLocal(); render();
     var wasEdit = !!editingId;
     resetForm();
     if (hasOnline()){ toast('已保存，正在上传到线上…'); commitAll(); }
@@ -713,7 +750,7 @@
     segBtns[si].addEventListener('click', function(){ setType(this.getAttribute('data-type')); });
   }
 
-  $('#list').addEventListener('click', function(e){
+  $('#list').addEventListener('click', async function(e){
     var ed = e.target.closest('[data-edit]');
     if (ed){
       var gi = +ed.getAttribute('data-edit');
@@ -726,10 +763,27 @@
       if (!games[di]) return;
       var itemEl = del.closest('.item');
       var delId = itemEl ? itemEl.getAttribute('data-id') : '';
-      if (!confirm('删除《' + games[di].title + '》？' + (hasOnline() ? '会自动从线上撤掉（1–2 分钟生效）。' : '删除后记得保存。'))) return;
-      games.splice(di, 1); saveLocal(); render();
+      var gTitle = games[di].title;
+      var ok = await askConfirm('删除《' + gTitle + '》？' + (hasOnline() ? '会同步从线上撤掉（1–2 分钟生效）。' : '删除后记得保存。'), '确定删除');
+      if (!ok) return;
+      // 弹窗期间列表可能被刷新过，按 id 重新找位置
+      var idx = -1;
+      for (var k = 0; k < games.length; k++) if (games[k].id === delId){ idx = k; break; }
+      if (idx < 0) return;
+      var removed = games[idx];
+      dataRev++;
+      games.splice(idx, 1); saveLocal(); render();
       if (editingId && editingId === delId) resetForm();
-      if (hasOnline()) commitAll(); else toast('已删除，记得保存');
+      if (hasOnline()){
+        toast('已删除，正在同步到线上…');
+        commitAll().then(function(ok2){
+          if (ok2 !== false){ toast('已从线上删除，1–2 分钟后网页生效'); return; }
+          // 线上没删成功：把这一条放回本地，避免“本地没了、线上还在”的假删除
+          games.splice(Math.min(idx, games.length), 0, removed);
+          dataRev++; saveLocal(); render();
+          toast('删除失败，线上还在：' + (lastCommitError || '请检查网络后重试'), 3600);
+        });
+      } else toast('已删除，记得保存');
     }
   });
 
@@ -885,9 +939,12 @@
     saveCfg();
     if (!hasOnline()){ toast('先填仓库和令牌'); $('#settings').open = true; return; }
     var btn = $('#btn-pull'); btn.disabled = true; btn.textContent = '读取中…';
+    var rev0 = dataRev;
     try {
       var f = await ghGetFile('data/games.js', cfg.token);
       if (!f || !f.content){ log('线上还没有 data/games.js'); toast('线上没有这个文件'); return; }
+      // 读取期间如果已经有本地修改（比如刚点了删除/保存），不要用旧数据把操作覆盖掉
+      if (rev0 !== dataRev){ log('读取完成，但期间有本地修改，已跳过覆盖'); return; }
       var code = b64DecodeUtf8(f.content);
       var w = {};
       var got = new Function('window', code + '; return { SITE: window.SITE, GAMES: window.GAMES };')(w);
@@ -906,12 +963,28 @@
   }
   $('#btn-pull').addEventListener('click', pullRemote);
 
-  async function commitAll(){
+  // 多次保存/删除排队依次提交，避免上一笔还在上传时把下一笔直接丢掉
+  var commitChain = Promise.resolve();
+  var commitPending = 0;
+  var lastCommitError = '';
+  function commitAll(){
     saveCfg();
-    if (!hasOnline()){ toast('先在“连接 GitHub”里填一次仓库和令牌'); $('#settings').open = true; return; }
+    if (!hasOnline()){ toast('先在“连接 GitHub”里填一次仓库和令牌'); $('#settings').open = true; return Promise.resolve(false); }
     var btn = $('#btn-commit');
-    if (btn.disabled) return;
+    commitPending++;
     btn.disabled = true; btn.textContent = '上传中…';
+    function done(ok){
+      commitPending--;
+      if (commitPending <= 0){ commitPending = 0; btn.disabled = false; btn.textContent = '保存到 GitHub'; }
+      return ok;
+    }
+    commitChain = commitChain.catch(function(){}).then(function(){ return doCommit(); }).then(done, function(err){
+      lastCommitError = err && err.message ? err.message : '未知错误';
+      return done(false);
+    });
+    return commitChain;
+  }
+  async function doCommit(){
     try {
       for (var i = 0; i < games.length; i++){
         var g = games[i];
@@ -935,17 +1008,19 @@
       }
       var text = buildFile();
       var res = await ghPutFile('data/games.js', b64Encode(text), 'update games: ' + games.length + ' 款', cfg.token);
+      lastCommitError = '';
       log('已提交：' + (res.commit && res.commit.html_url ? res.commit.html_url : 'ok'));
       saveLocal();
       toast('已上线，1–2 分钟后网页生效');
+      return true;
     } catch(err){
-      log('保存失败：' + err.message);
-      if (/401|403|404|Bad credentials|Resource not accessible/i.test(err.message)){
+      lastCommitError = err && err.message ? err.message : '未知错误';
+      log('保存失败：' + lastCommitError);
+      if (/401|403|404|Bad credentials|Resource not accessible/i.test(lastCommitError)){
         log('提示：确认 Fine-grained token 选了这个仓库、Contents 是 Read and write，且没过期；仓库名要写 用户名/仓库名。');
       }
-      toast('保存失败：' + err.message);
-    } finally {
-      btn.disabled = false; btn.textContent = '保存到 GitHub';
+      toast('保存失败：' + lastCommitError);
+      return false;
     }
   }
   $('#btn-commit').addEventListener('click', commitAll);
@@ -1045,7 +1120,7 @@
     if (!key){ toast('先填站长管理口令'); return; }
     var cfg = fbCfg();
     if (!cfg){ toast('还没配置评论区'); return; }
-    if (!window.confirm('删除这条评论？玩家刷新网页就看不到了。')) return;
+    if (!(await askConfirm('删除这条评论？玩家刷新网页就看不到了。', '确定删除'))) return;
     var old = btn.textContent;
     btn.disabled = true; btn.textContent = '删除中…';
     try {
