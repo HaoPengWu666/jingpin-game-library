@@ -9,7 +9,9 @@ window.SITE = {
   ownerUrl: "https://www.douyin.com/search/1284806040?type=user",
   contactText: "抖音私信",
   takedownNote: "作者申请下架，24 小时内处理。",
-  featured: { title: "测测你的手有多稳", tag: "手速手稳" }
+  featured: { title: "测测你的手有多稳", tag: "手速手稳" },
+  // 评论区（Supabase）。url 不要带 /rest/v1/ 后缀
+  comments: { url: "https://ozcsmxzyrrpnjtqhvcuz.supabase.co", anonKey: "sb_publishable_-P2GiXuYWtNZQfffA9JRnw_XJ_JgbL_" }
 };
 
 // 收录列表 —— 字段说明见 README.md
