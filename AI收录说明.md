@@ -23,8 +23,8 @@
 公开仓库只有读权限，写入需要用户的细粒度令牌（只对这一个仓库有 Contents 读写）：
 
 1. 若当前工作区有 `/workspace/管理台连接用令牌.txt`，直接读。
-2. 否则让用户上传 `精品游戏库-管理台.apk`，解压后读取 `assets/data/device-config.js`，里面就是 `repo` / `branch` / `token` / `fbKey`。
-   - 命令示例：`unzip -p 精品游戏库-管理台.apk assets/data/device-config.js`
+2. 否则让用户上传 `精品管理版.apk`，解压后读取 `assets/data/device-config.js`，里面就是 `repo` / `branch` / `token` / `fbKey`。
+   - 命令示例：`unzip -p 精品管理版.apk assets/data/device-config.js`
    - 这个文件**不在**仓库里（线上访问会 404），不会公开。
 3. 也可以让用户把令牌直接发来，但优先用上面两种方式。
 4. **绝不**把令牌、`fbKey`、`sb_secret_…` 写进仓库文件、文档或对外回复里。API 请求头用 `Authorization: Bearer <token>`。
