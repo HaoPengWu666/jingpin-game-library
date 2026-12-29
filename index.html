@@ -42,6 +42,10 @@
     font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap;
     transition:background .18s ease,color .18s ease}
   .top-link:hover{background:var(--ink);color:var(--card)}
+  .top-right{display:flex;align-items:center;gap:8px}
+  .top-link[hidden]{display:none}
+  .top-link.back{background:var(--ink);color:var(--card)}
+  .top-link.back:hover{background:var(--card);color:var(--ink)}
 
   /* 首屏 */
   .hero{padding:26px 0 6px}
@@ -279,7 +283,10 @@
       <img src="assets/mascot.png" alt="" width="34" height="34">
       <span data-site="name">精品游戏库</span>
     </a>
-    <a class="top-link" href="#submit">作者收录</a>
+    <nav class="top-right">
+      <a class="top-link back" id="back-admin" href="admin.html" hidden>← 返回管理</a>
+      <a class="top-link" href="#submit">作者收录</a>
+    </nav>
   </header>
 
   <main id="top">
@@ -375,6 +382,11 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
 <script>
 (function(){
   var SITE = window.SITE || {};
+  // 从管理台「看站点」过来时，右上角显示「返回管理」
+  if (/[?&]from=admin(?:&|$)/.test(location.search)){
+    var backA = document.getElementById('back-admin');
+    if (backA) backA.hidden = false;
+  }
   var GAMES = (window.GAMES || []).slice();
   // 最新的排前面
   GAMES.sort(function(a, b){
