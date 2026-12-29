@@ -869,6 +869,13 @@
       }
     };
     if (body) opt.body = JSON.stringify(body);
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = 0;
+    if (ctrl){
+      opt.signal = ctrl.signal;
+      // 手机网络不好时，GitHub 接口最多等 20 秒，避免一直转圈显示旧列表
+      timer = setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 20000);
+    }
     return fetch('https://api.github.com/repos/' + cfg.repo + path, opt).then(function(r){
       return r.text().then(function(t){
         var d = {};
@@ -876,7 +883,10 @@
         if (!r.ok) throw new Error((d.message || ('HTTP ' + r.status)) + ' (' + r.status + ')');
         return d;
       });
-    });
+    }).catch(function(err){
+      if (err && (err.name === 'AbortError' || /aborted|abort/i.test(String(err.message || '')))) throw new Error('网络超时，GitHub 接口连不上');
+      throw err;
+    }).then(function(v){ clearTimeout(timer); return v; }, function(e){ clearTimeout(timer); throw e; });
   }
 
   function ghGetFile(path, token){
@@ -937,6 +947,49 @@
     }
   });
 
+  // 线上同步状态：读取失败时明确提示“列表可能是旧数据”，避免管理台和玩家看到的网站不一致
+  function setSyncState(kind){
+    var st = $('#mode-state'), who = $('#mode-who');
+    if (!st || !who || !hasOnline()) return;
+    if (kind === 'loading'){
+      st.textContent = '同步线上中…'; st.classList.remove('on');
+      who.textContent = '正在读取 GitHub 最新列表';
+    } else if (kind === 'fail'){
+      st.textContent = '未同步 · 旧数据'; st.classList.remove('on');
+      who.textContent = '线上读取失败，当前列表可能不是最新的，请点“读取线上数据”重试';
+    } else if (kind === 'pages'){
+      st.textContent = '已同步（网页）'; st.classList.add('on');
+      who.textContent = cfg.repo + ' · 已是最新列表';
+    } else {
+      st.textContent = '已连 GitHub'; st.classList.add('on');
+      who.textContent = cfg.repo + ' · 保存后自动上线';
+    }
+  }
+  // 备用读取通道：GitHub 接口在手机网络上不通时，直接从公开网页读同一份 data/games.js
+  function pagesGamesUrl(){
+    var p = String(cfg.repo || '').split('/');
+    if (p.length !== 2 || !p[0] || !p[1]) return '';
+    var owner = p[0].toLowerCase(), name = p[1];
+    if (/\.github\.io$/.test(owner)) return 'https://' + owner + '/data/games.js';
+    return 'https://' + owner + '.github.io/' + name + '/data/games.js';
+  }
+  async function fetchPagesGames(){
+    var url = pagesGamesUrl();
+    if (!url) return null;
+    var r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return null;
+    var code = await r.text();
+    return code.indexOf('window.GAMES') >= 0 ? code : null;
+  }
+  function applyRemoteCode(code){
+    var w = {};
+    var got = new Function('window', code + '; return { SITE: window.SITE, GAMES: window.GAMES };')(w);
+    if (!got || !Array.isArray(got.GAMES)) throw new Error('线上文件格式不对');
+    if (got.SITE) site = ensureComments(got.SITE);
+    games = got.GAMES;
+    saveLocal(); render(); resetForm();
+  }
+
   async function pullRemote(){
     saveCfg();
     if (!hasOnline()){ toast('先填仓库和令牌'); $('#settings').open = true; return; }
@@ -947,18 +1000,26 @@
       if (!f || !f.content){ log('线上还没有 data/games.js'); toast('线上没有这个文件'); return; }
       // 读取期间如果已经有本地修改（比如刚点了删除/保存），不要用旧数据把操作覆盖掉
       if (rev0 !== dataRev){ log('读取完成，但期间有本地修改，已跳过覆盖'); return; }
-      var code = b64DecodeUtf8(f.content);
-      var w = {};
-      var got = new Function('window', code + '; return { SITE: window.SITE, GAMES: window.GAMES };')(w);
-      if (!got || !Array.isArray(got.GAMES)) throw new Error('线上文件格式不对');
-      if (got.SITE) site = ensureComments(got.SITE);
-      games = got.GAMES;
-      saveLocal(); render(); resetForm();
+      applyRemoteCode(b64DecodeUtf8(f.content));
+      setSyncState('ok');
       log('读取线上成功：' + games.length + ' 款');
       toast('已同步线上数据');
     } catch(err){
-      log('读取失败：' + err.message);
-      toast('读取失败：' + err.message);
+      // GitHub 接口连不上：改从网页数据读取，确保显示的就是玩家正在看到的列表
+      var code2 = null;
+      try { code2 = await fetchPagesGames(); } catch(e2){}
+      if (code2 && rev0 === dataRev){
+        try {
+          applyRemoteCode(code2);
+          setSyncState('pages');
+          log('GitHub 接口读取失败（' + (err && err.message ? err.message : err) + '），已改用网页数据同步：' + games.length + ' 款');
+          toast('已从网页同步最新列表（' + games.length + ' 款）');
+          return;
+        } catch(e3){}
+      }
+      setSyncState('fail');
+      log('读取线上失败：' + (err && err.message ? err.message : err));
+      toast('读取线上失败，当前列表可能是旧数据，请检查网络后点“读取线上数据”', 3600);
     } finally {
       btn.disabled = false; btn.textContent = '读取线上数据';
     }
@@ -1162,7 +1223,10 @@
   setType('play');
   render();
   auditInputs();
-  if (hasOnline()) pullRemote();
+  if (hasOnline()){
+    setSyncState('loading');
+    pullRemote();
+  }
 })();
 </script>
 </body>
