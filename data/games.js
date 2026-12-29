@@ -11,6 +11,10 @@ window.SITE = {
   "featured": {
     "title": "测测你的手有多稳",
     "tag": "手速手稳"
+  },
+  "comments": {
+    "url": "https://ozcsmxzyrrpnjtqhvcuz.supabase.co",
+    "anonKey": "sb_publishable_-P2GiXuYWtNZQfffA9JRnw_XJ_JgbL_"
   }
 };
 
