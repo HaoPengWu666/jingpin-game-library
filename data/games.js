@@ -1,4 +1,4 @@
-// 由精品游戏库管理台生成 2026/12/30 06:25:05
+// 由精品游戏库管理台生成 2026/12/30 06:27:30
 window.SITE = {
   "name": "精品游戏库",
   "tagline": "玩家自制，精选收录。",
@@ -80,7 +80,7 @@ window.GAMES = [
     },
     "cat": "创意设计",
     "tags": [],
-    "cover": "assets/covers/g1798583099148-my99xvl3.jpg",
+    "cover": "assets/covers/g1798583099148-my9a0ymq.jpg",
     "platform": "网页版",
     "verified": "2026-12-30"
   }
