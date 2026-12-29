@@ -1,4 +1,4 @@
-// 由精品游戏库管理台生成 2026/12/30 07:25:59
+// 由精品游戏库管理台生成 2026/12/30 07:37:14
 window.SITE = {
   "name": "精品游戏库",
   "tagline": "玩家自制，精选收录。",
@@ -67,5 +67,25 @@ window.GAMES = [
     "coverPos": "50% 24%",
     "verified": "2026-12-30",
     "added": "2026-12-30"
+  },
+  {
+    "id": "g1798587416444",
+    "added": "2026-12-30",
+    "title": "弹刃骰徒",
+    "blurb": "在游戏中投下骰子",
+    "play": "https://craft.qq.com/game?id=gxmc8heagg",
+    "video": "",
+    "author": {
+      "name": "褪色纸鸢",
+      "douyinId": "55258407672",
+      "handle": "",
+      "avatar": "assets/avatars/g1798587416444-i1fzgj2.jpg",
+      "url": "https://www.douyin.com/user/MS4wLjABAAAAVgxFpO6xwmHz9o5zjkl-LQHGj3b6UJr0Am2JGd-PaaMvexgzr-n88GE4zoSWFdpj"
+    },
+    "cat": "创意设计",
+    "tags": [],
+    "cover": "assets/covers/g1798587416444-i1fzgj2.jpg",
+    "platform": "网页版",
+    "verified": "2026-12-30"
   }
 ];
