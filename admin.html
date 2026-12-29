@@ -128,7 +128,7 @@
       <img src="assets/mascot.png" alt="" width="34" height="34">
       <span>精品游戏库 · 管理台</span>
     </a>
-    <a class="pill" href="index.html">看站点 →</a>
+    <a class="pill" href="index.html?from=admin">看站点 →</a>
   </div>
 
   <div class="statusline">
@@ -206,8 +206,8 @@
           <input id="f-name" placeholder="例：路人戊">
         </div>
         <div class="f">
-          <label class="lb" for="f-douyin">作者抖音号 <span class="hint">必填</span></label>
-          <input id="f-douyin" placeholder="例：1284806040" autocapitalize="off" spellcheck="false">
+          <label class="lb" for="f-douyin">作者抖音主页 <span class="hint">必填 · 抖音里点“分享主页→复制链接”，整段粘进来即可</span></label>
+          <input id="f-douyin" placeholder="https://v.douyin.com/…（也可填抖音号 1284806040）" autocapitalize="off" spellcheck="false">
         </div>
         <div class="f full">
           <label class="lb" for="f-avatar-file">作者头像 <span class="hint">从相册选作者头像图片，可不填</span></label>
@@ -236,7 +236,7 @@
               <input id="f-tags" placeholder="手稳, 反应">
             </div>
             <div class="f">
-              <label class="lb" for="f-url">作者主页链接 <span class="hint">有就填</span></label>
+              <label class="lb" for="f-url">作者主页链接 <span class="hint">上面粘了主页链接就不用再填</span></label>
               <input id="f-url" placeholder="https://www.douyin.com/user/…" autocapitalize="off" spellcheck="false" inputmode="url">
               <ul class="audit" id="audit-url"></ul>
             </div>
@@ -567,7 +567,7 @@
       return '<div class="item" data-id="' + esc(g.id) + '">' +
         '<div class="thumb">' + (g.cover ? '<img src="' + esc(mediaSrc(g.cover)) + '" alt="">' : esc((g.title || '?').charAt(0))) + '</div>' +
         '<div class="meta"><b>' + esc(g.title) + '</b>' +
-          '<span>' + esc(a.name || '') + (a.douyinId ? ' · 抖音号 ' + esc(a.douyinId) : '') + '</span>' +
+          '<span>' + esc(a.name || '') + (a.douyinId ? ' · 抖音号 ' + esc(a.douyinId) : (a.url ? ' · 主页链接已填' : '')) + '</span>' +
           '<div class="badges">' + badges + '</div>' +
         '</div>' +
         '<div class="ops">' +
@@ -588,7 +588,7 @@
     $('#f-blurb').value = g ? g.blurb || '' : '';
     $('#f-link').value = g ? (g.play || g.video || '') : '';
     $('#f-name').value = g && g.author ? g.author.name || '' : '';
-    $('#f-douyin').value = g && g.author ? g.author.douyinId || '' : '';
+    $('#f-douyin').value = g && g.author ? (g.author.url || g.author.douyinId || '') : '';
     $('#f-url').value = g && g.author ? g.author.url || '' : '';
     $('#f-tags').value = g ? (g.tags || []).join(', ') : '';
     var cat = g && g.cat ? g.cat : '手速手稳';
@@ -624,9 +624,12 @@
     var title = $('#f-title').value.trim();
     var blurb = $('#f-blurb').value.trim();
     var name = $('#f-name').value.trim();
-    var douyin = $('#f-douyin').value.trim().replace(/^@/, '');
+    var dyRaw = $('#f-douyin').value.trim();
+    var dyLink = /https?:\/\//i.test(dyRaw) ? extractUrl(dyRaw) : '';
+    var douyin = dyLink ? '' : dyRaw.replace(/^@/, '');
+    var homeUrl = dyLink || $('#f-url').value.trim();
     if (!link){ toast(entryType === 'play' ? '把游戏链接填上' : '把视频链接填上'); return; }
-    if (!title || !blurb || !name || !douyin){ toast('作品名、介绍、作者昵称和抖音号都要填'); return; }
+    if (!title || !blurb || !name || (!douyin && !homeUrl)){ toast('作品名、介绍、作者昵称和作者抖音主页（或抖音号）都要填'); return; }
     var err = hasBlockingError();
     if (err){ toast('链接有问题：' + err); return; }
     if (/^https?:/i.test(link) && !$('#f-checked').checked){ toast('先勾上“我亲自点开核对过”'); return; }
@@ -663,10 +666,11 @@
     if (entryType === 'play'){ entry.play = link; entry.video = ''; }
     else { entry.video = link; entry.play = ''; }
     entry.author = {
-      name: name, douyinId: douyin,
+      name: name,
+      douyinId: douyin || (oldEntry && oldEntry.author ? oldEntry.author.douyinId || '' : ''),
       handle: oldEntry && oldEntry.author ? oldEntry.author.handle || '' : '',
       avatar: avatar,
-      url: $('#f-url').value.trim()
+      url: homeUrl
     };
     entry.cat = $('#f-cat').value;
     entry.tags = $('#f-tags').value.split(/[,，、]/).map(function(s){ return s.trim(); }).filter(Boolean);
