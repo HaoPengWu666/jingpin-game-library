@@ -805,10 +805,20 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
 
   function shareGame(btn){
     var id = btn.getAttribute('data-share');
-    var url = location.href.split('#')[0] + '#g=' + encodeURIComponent(id);
+    var g = GAMES.filter(function(x){ return x.id === id; })[0] || {};
+    // 分享的就是收录时填进管理台的那个链接：优先游玩链接，其次视频链接，都没有才用站内定位链接
+    var target = safeUrl(g.play) || safeUrl(g.video) || '';
+    var url = '';
+    if (target){
+      try { url = new URL(target, location.href).href; } catch(e){ url = target; }
+    }
+    if (!url){
+      url = location.origin + location.pathname + '#g=' + encodeURIComponent(id);
+    }
+    var isVideo = !safeUrl(g.play) && !!safeUrl(g.video);
     function done(ok){
       if (!ok){ toast('复制失败，长按地址栏复制当前链接'); return; }
-      toast('链接已复制，发给朋友就能直接打开这款');
+      toast(isVideo ? '视频链接已复制，发给朋友就能直接打开' : '游戏链接已复制，发给朋友就能直接打开');
       var old = btn.innerHTML;
       btn.innerHTML = ICON_SHARE + '已复制';
       setTimeout(function(){ btn.innerHTML = old; }, 1800);
