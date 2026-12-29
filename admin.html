@@ -245,6 +245,12 @@
 
         <div class="f full">
           <label class="check">
+            <input type="checkbox" id="f-commenton" checked>
+            <span><strong>开启评论区</strong>：允许玩家在这款游戏下面留言。不想听意见就取消勾选，卡片上不显示评论入口。<span class="hint">（默认开启）</span></span>
+          </label>
+        </div>
+        <div class="f full">
+          <label class="check">
             <input type="checkbox" id="f-checked">
             <span>我<strong>亲自点开</strong>了上面的链接：没有强制下载/安装、没有跳短链、是作者本人的作品。<span class="hint">（外链不勾不能保存）</span></span>
           </label>
@@ -569,6 +575,7 @@
       if (g.play) badges += '<span class="badge">能直接玩</span>';
       else if (g.video) badges += '<span class="badge">只有视频</span>';
       if (g.cat) badges += '<span class="badge">' + esc(g.cat) + '</span>';
+      if (g.commentOn === false) badges += '<span class="badge warn">评论已关</span>';
       if (g._pendingCover) badges += '<span class="badge warn">封面待上传</span>';
       if (g._pendingAvatar) badges += '<span class="badge warn">头像待上传</span>';
       return '<div class="item" data-id="' + esc(g.id) + '">' +
@@ -602,6 +609,7 @@
     var sel = $('#f-cat'); var found = false;
     for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === cat){ sel.selectedIndex = i; found = true; }
     if (!found){ var o = document.createElement('option'); o.textContent = cat; sel.appendChild(o); sel.value = cat; }
+    $('#f-commenton').checked = !(g && g.commentOn === false);
     $('#f-checked').checked = !!(g && g.verified);
     $('#f-consent').checked = false;
     coverDataUrl = '';
@@ -679,6 +687,7 @@
       avatar: avatar,
       url: homeUrl
     };
+    entry.commentOn = $('#f-commenton').checked;
     entry.cat = $('#f-cat').value;
     entry.tags = $('#f-tags').value.split(/[,，、]/).map(function(s){ return s.trim(); }).filter(Boolean);
     entry.cover = cover;
