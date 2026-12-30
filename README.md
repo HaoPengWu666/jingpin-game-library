@@ -5,8 +5,7 @@
 > **在线直达：[https://haopengwu666.github.io/jingpin-game-library/](https://haopengwu666.github.io/jingpin-game-library/)**
 >
 > 手机电脑都能开，收藏这个网址，发给朋友就能直接玩。
-> 最新上线：[墨剑问仙 · 七职业修仙肉鸽](https://haopengwu666.github.io/jingpin-game-library/games/mojian-wenxian.html)（首页顶部也有推荐位）
-> 安卓直装包：[download/墨剑问仙-安卓版.apk](download/墨剑问仙-安卓版.apk)
+> 最新上线：[墨剑问仙 · 七职业修仙肉鸽](https://haopengwu666.github.io/jingpin-game-library/games/mojian-wenxian.html)（首页顶部也有推荐位，点开即玩）
 
 一个纯静态的收录站：**只放作者授权的作品链接 / 作者视频 / 经核验的网页版小游戏，标清作者与抖音号，不搬运安装包、不收费、不挂广告。**
 
