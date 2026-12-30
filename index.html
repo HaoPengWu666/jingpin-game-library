@@ -137,6 +137,11 @@
   .idbtn i{font-style:normal;font-size:11px;font-weight:800;line-height:1.5;color:var(--ink);
     border:1.5px solid var(--ink);border-radius:6px;padding:0 6px;background:var(--card);margin-left:4px}
   .idbtn:hover{background:var(--card)}
+  /* 分享网站：放在站长抖音号下面，明显但不挤顶栏 */
+  .idbtn.share{border-color:var(--ink);background:var(--accent);color:#1d1400}
+  .idbtn.share span{font-weight:800}
+  .idbtn.share i{background:var(--card);color:var(--ink);border-color:var(--ink)}
+  .idbtn.share:hover{filter:brightness(1.06)}
   .verified{margin:0;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.01em}
   .acts.sec{margin-top:0}
   .acts.sec .btn{flex:1;min-height:40px;font-size:13px;padding:0 10px}
@@ -330,10 +335,6 @@
     </a>
     <nav class="top-right">
       <a class="top-link back" id="back-admin" href="admin.html" hidden>← 返回管理</a>
-      <button type="button" class="top-link" id="share-site-top" title="复制网站链接，发给朋友直接打开">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
-        分享网站
-      </button>
       <a class="top-link" href="#submit">作者收录</a>
     </nav>
   </header>
@@ -353,6 +354,9 @@
         </a>
         <button type="button" class="stat idbtn" id="copy-id" title="点击复制站长抖音号">
           <span>站长抖音号</span><b data-site="ownerId">1284806040</b><i>复制</i>
+        </button>
+        <button type="button" class="stat idbtn share" id="share-site-main" title="复制网站链接，发给朋友直接打开">
+          <span>分享网站</span><b>点一下，复制给朋友</b><i>🔗 复制</i>
         </button>
       </div>
     </section>
@@ -808,7 +812,7 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
         } catch (e) { fallback(); }
       }
     }
-    var b1 = document.getElementById('share-site'), b2 = document.getElementById('share-site-top');
+    var b1 = document.getElementById('share-site'), b2 = document.getElementById('share-site-main');
     if (b1) b1.addEventListener('click', share);
     if (b2) b2.addEventListener('click', share);
   })();
