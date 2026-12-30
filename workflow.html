@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5D950">
+<title>工作流复盘 · 两个链接，AI 帮我跑完整个收录站</title>
+<link rel="icon" href="assets/favicon.png">
+<meta name="description" content="精品游戏库的完整工作流：只发游戏链接和作者主页，AI 自动收录；手机管理台 App 一键增删改；玩家版 App 直读网站自动同步；评论区免后端。附可照抄的模板与踩坑清单。">
+<style>
+  :root{
+    --paper:#F5D950;
+    --paper-2:#F1E3A0;
+    --card:#FFFDF7;
+    --ink:#17191E;
+    --muted:#5A5120;
+    --accent:#FF4A26;
+    --red:#D7261E;
+    --line:rgba(23,25,30,.16);
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);line-height:1.7;
+    background-image:radial-gradient(rgba(23,25,30,.10) 1px, transparent 1.2px);
+    background-size:22px 22px;
+  }
+  a{color:inherit}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+  .wrap{max-width:880px;margin:0 auto;padding:0 16px}
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0}
+  .brand{display:flex;align-items:center;gap:9px;text-decoration:none;font-weight:900;font-size:16px;white-space:nowrap;flex:0 0 auto}
+  .brand img{width:32px;height:32px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px var(--ink)}
+  .topnav{display:flex;gap:8px;flex-wrap:nowrap;justify-content:flex-end}
+  .pill{display:inline-flex;align-items:center;min-height:38px;padding:0 13px;border:2px solid var(--ink);border-radius:999px;
+    background:var(--card);font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
+  .pill:hover{background:var(--ink);color:var(--card)}
+  @media(max-width:430px){
+    .top{padding:12px 0;gap:6px}
+    .brand{font-size:15px;gap:7px}
+    .brand img{width:28px;height:28px}
+    .topnav{gap:6px}
+    .pill{min-height:36px;padding:0 9px;font-size:12px}
+  }
+
+  .article{background:var(--card);border:2px solid var(--ink);border-radius:18px;
+    box-shadow:8px 8px 0 var(--ink);padding:26px 20px 30px;margin-bottom:30px}
+  @media(min-width:700px){.article{padding:44px 46px 42px}}
+
+  .kicker{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:4px 11px;border-radius:999px;
+    background:var(--ink);color:var(--card);font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.04em}
+  h1{margin:0;font-size:clamp(29px,5.4vw,46px);line-height:1.18;font-weight:900;letter-spacing:-.02em}
+  .mark{position:relative;display:inline-block;white-space:nowrap;z-index:0}
+  .mark::after{content:"";position:absolute;left:-.04em;right:-.04em;bottom:.06em;height:.3em;
+    background:var(--accent);z-index:-1;border-radius:2px}
+  .lead{margin:20px 0 0;color:var(--muted);font-size:16px}
+  .lead b{color:var(--ink)}
+  .byline{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .tag{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:var(--paper-2);
+    border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted)}
+
+  /* 红底重点块 */
+  .hotbox{position:relative;margin:28px 0 8px;background:var(--accent);color:#FFFDF7;
+    border:3px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);
+    padding:20px 18px;font-size:clamp(17px,2.6vw,21px);font-weight:900;line-height:1.55}
+  .hotbox p{margin:0}
+  .hotbox p + p{margin-top:10px}
+  .hotbox b{display:inline-block;padding:0 7px;border-radius:6px;background:var(--ink);color:#FFD43B;line-height:1.5}
+  .hotbox .small{display:block;margin-top:6px;font-size:12.5px;font-weight:700;opacity:.92;letter-spacing:.02em}
+  .red{color:var(--red);font-weight:900}
+  .warnline{margin:18px 0 0;padding:12px 14px;border:2px dashed var(--red);border-radius:12px;
+    background:#FFF3F1;color:var(--red);font-size:14px;font-weight:800;line-height:1.65}
+  @media(min-width:700px){.hotbox{padding:26px 28px}}
+
+  h2{margin:44px 0 14px;font-size:clamp(21px,3.2vw,27px);line-height:1.3;font-weight:900;letter-spacing:-.01em;
+    padding-bottom:8px;border-bottom:3px solid var(--ink)}
+  h2 .n{display:inline-flex;align-items:center;justify-content:center;width:1.55em;height:1.55em;margin-right:8px;
+    border-radius:8px;background:var(--ink);color:var(--card);font-family:var(--mono);font-size:.68em;vertical-align:.08em}
+  h3{margin:26px 0 8px;font-size:17px;font-weight:900}
+  p{margin:12px 0}
+  ul,ol{margin:12px 0;padding-left:1.35em}
+  li{margin:7px 0}
+  li::marker{font-weight:900;color:var(--accent)}
+  code{font-family:var(--mono);font-size:.9em;background:var(--paper-2);border:1px solid var(--line);
+    border-radius:6px;padding:1px 6px;word-break:break-word}
+  pre{margin:14px 0;padding:14px 15px;background:var(--ink);color:#F1E3A0;border-radius:12px;
+    font-family:var(--mono);font-size:12.5px;line-height:1.65;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+  pre code{background:transparent;border:0;padding:0;color:inherit}
+
+  /* 架构卡片 */
+  .arch{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0 6px}
+  @media(min-width:700px){.arch{grid-template-columns:1fr 1fr}}
+  .arch .box{border:2px solid var(--ink);border-radius:14px;padding:14px 15px;background:var(--card);
+    box-shadow:4px 4px 0 var(--ink)}
+  .arch .box.hi{background:#FFF4D6}
+  .arch .box b{display:block;font-size:15px;font-weight:900;margin-bottom:4px}
+  .arch .box span{display:block;color:var(--muted);font-size:13px;line-height:1.6}
+  .arch .box em{display:inline-block;margin-top:8px;font-style:normal;font-family:var(--mono);font-size:11px;
+    font-weight:700;padding:2px 7px;border-radius:6px;background:var(--paper-2);border:1px solid var(--line)}
+
+  /* 步骤 */
+  .steps{counter-reset:st;list-style:none;padding:0;margin:16px 0}
+  .steps > li{counter-increment:st;position:relative;margin:0;padding:14px 14px 14px 56px;
+    border:2px solid var(--ink);border-radius:14px;background:var(--card);margin-bottom:12px}
+  .steps > li::before{content:counter(st);position:absolute;left:14px;top:14px;width:28px;height:28px;
+    display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--accent);
+    color:#FFFDF7;font-family:var(--mono);font-weight:900;font-size:14px;border:2px solid var(--ink)}
+  .steps > li b{font-weight:900}
+  .steps > li p{margin:4px 0 0;color:var(--muted);font-size:14px}
+
+  .tablewrap{overflow-x:auto;margin:16px 0;border:2px solid var(--ink);border-radius:12px;background:var(--card)}
+  table{width:100%;border-collapse:collapse;margin:0;font-size:14px;background:var(--card);min-width:600px}
+  th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:var(--ink);color:var(--card);font-weight:800;white-space:nowrap;border-color:var(--ink)}
+  td code{font-size:12.5px}
+
+  .quote{margin:18px 0;padding:14px 16px;border-left:6px solid var(--accent);background:#FFF8E3;
+    border-radius:0 12px 12px 0;color:var(--ink);font-size:14.5px}
+  .quote b{font-weight:900}
+  .foot{margin-top:34px;padding-top:18px;border-top:2px dashed var(--line);color:var(--muted);font-size:13px}
+  .foot a{font-weight:800;color:var(--ink)}
+  .cta{display:block;margin:22px 0 4px;padding:18px;border:3px solid var(--ink);border-radius:16px;
+    background:var(--paper);box-shadow:6px 6px 0 var(--ink);text-decoration:none}
+  .cta b{display:block;font-size:18px;font-weight:900;margin-bottom:4px}
+  .cta span{display:block;font-size:13.5px;color:var(--muted)}
+  @media(min-width:700px){footer.site{margin-top:40px}}
+  footer.site{margin-top:34px;padding:20px 0 34px;border-top:1px solid var(--line);color:var(--muted);
+    font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="index.html">
+      <img src="assets/mascot.png" alt="">
+      <span>精品游戏库</span>
+    </a>
+    <nav class="topnav">
+      <a class="pill" href="index.html">← 回游戏库</a>
+      <a class="pill" href="https://github.com/HaoPengWu666/jingpin-game-library" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+    </nav>
+  </header>
+
+  <main class="article">
+    <p class="kicker">工作流复盘 · 2026.12</p>
+    <h1>我只发两个链接，<br>AI 帮我把收录站、<span class="mark">管理 App</span> 和 <span class="mark">玩家 App</span> 全做完了</h1>
+    <p class="lead">这是「精品游戏库」的完整做法，也是一份可以直接照抄的模板：不用服务器、不用数据库、不用买域名。想做游戏收录、资源导航、作品集，或者任何<b>“收集链接 → 卡片展示 → 随时更新”</b>的小站，这套流程都能用。</p>
+    <div class="byline">
+      <span class="tag">0 元成本</span>
+      <span class="tag">GitHub Pages</span>
+      <span class="tag">AI 自动化收录</span>
+      <span class="tag">Android 双 App</span>
+      <span class="tag">Supabase 评论区</span>
+    </div>
+
+    <div class="hotbox">
+      <p>收录只要发两样东西：<b>游戏链接</b> + <b>作者主页</b>。</p>
+      <p>解析昵称、抖音号、头像，打开链接核验，补封面、简介、分类，写进数据文件，上传图片，提交上线，最后自己打开网站验收——<b>AI 全包</b>。</p>
+      <span class="small">站长不用填表，也不用碰代码。</span>
+    </div>
+
+    <div class="hotbox" style="background:#17191E;color:#FFFDF7">
+      <p>管理在手机里，玩家也在手机里：<b style="background:#FF4A26;color:#FFFDF7">管理版 App</b> 点一下就能上架 / 下架；<b style="background:#FF4A26;color:#FFFDF7">玩家版 App</b> 直读网站，新游戏自动出现，<span style="color:#FFD43B">不用重装、不用更新</span>。</p>
+    </div>
+
+    <h2><span class="n">1</span>先看成品</h2>
+    <ul>
+      <li><b>网站：</b>纯静态单页，卡片列表、标签筛选、搜索、专题、随机、玩过标记、评论、分享，挂在 GitHub Pages 上。</li>
+      <li><b>管理台 App「精品管理版」：</b>站长手机上装一个 WebView 壳子，打开就能增 / 删 / 改游戏、传封面和头像、一键提交上线；评论区自动读取、每 15 秒刷新、可删任意评论；内置“看站点”和“返回管理”。</li>
+      <li><b>玩家版 App「精品游戏库」：</b>同样是一个轻量 WebView，只申请网络权限，直接打开线上站点。网站加了新游戏，玩家打开或切回前台就自动刷新，App 永远不用重打包。</li>
+      <li><b>评论区：</b>Supabase 免费层 + 数据库 RPC，匿名可评、本人可删、站长可删，还能按游戏单独关闭。</li>
+    </ul>
+    <a class="cta" href="index.html">
+      <b>先打开线上站点看看 →</b>
+      <span>haopengwu666.github.io/jingpin-game-library</span>
+    </a>
+
+    <h2><span class="n">2</span>这套系统由什么组成</h2>
+    <div class="arch">
+      <div class="box"><b>唯一数据源</b><span>所有内容都写在一个 <code>data/games.js</code> 里：站点名称、站长信息、评论配置、游戏数组。网站、管理台、玩家 App 读的都是它。</span><em>data/games.js</em></div>
+      <div class="box hi"><b>AI 收录员</b><span>只吃两个输入：游戏链接 + 作者抖音主页。解析、核验、配图、写数据、提交、验收全部自动完成。</span><em>游戏链接 + 主页</em></div>
+      <div class="box"><b>管理台 App</b><span>安卓 WebView 加载本地页面，内置一次性配置的 GitHub 令牌。手机上改完直接上线，不用电脑。</span><em>站长专用 · 机密</em></div>
+      <div class="box"><b>玩家版 App</b><span>安卓 WebView 直读线上站点，站内链接留在 App 里，外链交给系统浏览器，回前台自动刷新。</span><em>可公开下载</em></div>
+      <div class="box"><b>网站</b><span>纯 HTML / CSS / JS，GitHub Pages 托管，收录新游戏 1–2 分钟自动生效。</span><em>零服务器</em></div>
+      <div class="box"><b>评论区</b><span>Supabase 表和 RPC：发评论、本人删、站长删；直插数据表被 RLS 拒绝；管理口令不进公开文件。</span><em>免费额度</em></div>
+    </div>
+
+    <h2><span class="n">3</span>完整工作流</h2>
+    <h3>一次性：把架子搭起来</h3>
+    <ol class="steps">
+      <li><b>建仓库、开 Pages</b><p>GitHub 新建公开仓库，根目录放站点文件并开启 Pages。从这一刻起你就有了一个免费、HTTPS、全球可访问的站点。</p></li>
+      <li><b>让 AI 生成站点</b><p>描述清楚：给谁用、收什么内容、卡片长什么样、要不要评论/搜索/筛选。AI 会一并定好 <code>data/games.js</code> 的字段结构，后面所有功能都围绕它展开。</p></li>
+      <li><b>生成一把最小权限令牌</b><p>GitHub 头像 → Settings → Developer settings → Fine-grained tokens，只勾这一个仓库，权限只给 <b>Contents: Read and write</b>。这串令牌只存在手机/本地，绝不进公开仓库。</p></li>
+      <li><b>做管理台 App</b><p>让 AI 用 Android WebView 把 <code>admin.html</code> 打包成 APK，把仓库名、令牌、评论口令写进内置配置。以后站长在手机上就能改站点。</p></li>
+      <li><b>做玩家版 App</b><p>另一个干净的 WebView 工程：只放线上网址，只申请网络权限，不内置任何密钥。改完站点代码、要发布新收录规则时才需要重打它；平时加游戏不用。</p></li>
+      <li><b>开评论区（可选）</b><p>用 Supabase 免费项目建表 + 安全函数，让 AI 通过管理接口代跑 SQL；把公开的 <code>anon key</code> 写进 <code>data/games.js</code>。真正敏感的 <code>service_role</code> 永远不出现在网页里。</p></li>
+    </ol>
+
+    <h3>日常：每次收录只发两个链接</h3>
+    <ol class="steps">
+      <li><b>把「游戏链接 + 作者主页分享口令」发给 AI</b><p>主页链接从抖音“分享主页 → 复制链接”来，整段分享口令直接粘贴也行。</p></li>
+      <li><b>AI 解析作者主页</b><p>取昵称、抖音号、主页地址、头像（把头像压成 256×256 存进仓库）。</p></li>
+      <li><b>AI 核验游戏链接</b><p>确认是作者本人作品、能直接玩、不用强制下载或安装；不收 APK、EXE、压缩包、网盘链接。</p></li>
+      <li><b>AI 补全卡片信息</b><p>标题、一句话介绍、分类、标签、封面、平台、日期，统一成固定字段写进 <code>data/games.js</code>。</p></li>
+      <li><b>AI 上传并提交</b><p>图片先传到 <code>assets/avatars</code>、<code>assets/covers</code>，再更新 <code>data/games.js</code>，通过 GitHub API 提交。</p></li>
+      <li><b>AI 自己验收</b><p>等 1–2 分钟 Pages 生效，打开线上页面检查卡片、头像、封面、链接、评论按钮和 JS 报错，然后回报结果。</p></li>
+    </ol>
+
+    <h2><span class="n">4</span>为什么说这套工作流值得抄</h2>
+    <ul>
+      <li><b>没有后端，也就没有运维。</b>没有服务器、没有数据库要备份、没有月费；站点就是几个静态文件。</li>
+      <li><b>只有一个数据源，不会“两边对不上”。</b>网站、管理台、玩家 App 全部读同一份数据。之前踩过“管理台显示旧名单、线上已经删了”的坑，后来改成每次打开同时比对 GitHub 接口和公开网页，哪份新用哪份，两边都读不到就明确标“未同步·旧数据”。</li>
+      <li><b>AI 干脏活，人只做判断。</b>解析抖音分享口令、打开链接检查安全性、压缩头像、找封面、补分类、写 JSON、提交、上线验证——这些最碎、最容易出错的步骤，全交给 AI。</li>
+      <li><b>手机真的是工作站。</b>不用守着电脑：管理台 App 里点一下删除，提交成功会从线上撤掉；失败会自动把这一条放回列表并提示，不会假删除。</li>
+      <li><b>玩家端永远不用追版本。</b>玩家 App 只是线上站点的“壳”，网站一更新，打开就是最新内容。</li>
+      <li><b>评论区免后端还防乱删。</b>发评论、删评论都走数据库函数；谁都不能直接往表里写；玩家只能删自己的，站长口令能删任意一条。</li>
+    </ul>
+
+    <h2><span class="n">5</span>它不只能做游戏站</h2>
+    <p>把“游戏”换掉，就是一套通用的<b>链接收录站工作流</b>：独立游戏 / 小工具 / 作品集 / 资源导航 / 模组 / 活动投稿 / 播客节目单……凡是“收链接 + 卡片展示 + 经常更新”的站点都适用。</p>
+    <p>想做同款，可以把下面这段话直接发给你的 AI：</p>
+    <div class="quote">
+      <b>“帮我做一个类似的链接收录站，约束如下：</b>纯静态 HTML/CSS/JS，数据全部放 <code>data/games.js</code>；部署 GitHub Pages；手机管理台用 Android WebView 加载本地页面，内置一把只对单个仓库 Contents 读写的 fine-grained token；玩家版 App 用 WebView 直读网站、只申请网络权限；评论用 Supabase 免费层 + RPC 函数；所有删除/保存都要自绘确认框，提交失败必须回滚并提示；发布后自动打开线上页面验收。”
+    </div>
+    <p>再补上你的内容字段（标题 / 一句话 / 作者 / 主页 / 封面 / 分类 / 标签 / 链接 / 是否开放评论），剩下交给它迭代。</p>
+
+    <h2><span class="n">6</span>踩过的坑，才是这套东西的真正门槛</h2>
+    <p>这些细节看起来小，但决定“能不能真的用”：</p>
+    <p class="hint" style="font-size:12.5px;color:var(--muted);margin:14px 0 4px">手机上看表格可以左右滑动 →</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th>问题</th><th>原因</th><th>处理</th></tr></thead>
+      <tbody>
+        <tr><td>管理台点“删除”没反应</td><td>Android WebView 默认不弹原生 <code>confirm()</code>，直接当取消</td><td>页面自绘确认弹窗，App 端补上原生弹窗兜底</td></tr>
+        <tr><td>删了线上还在，或本地没了线上还在</td><td>提交失败被当成成功；网络中断后没回滚</td><td>删除先改本地，提交失败自动放回并提示；连续操作排队提交</td></tr>
+        <tr><td>删完重开 App 又出现</td><td>内置了打包时的旧数据；GitHub 接口会返回滞后版本</td><td>每次打开同时读接口和公开网页，取较新的；读不到明确标“未同步”</td></tr>
+        <tr><td>网站改了要等一会儿</td><td>GitHub Pages 构建有 40–60 秒延迟</td><td>数据请求加时间戳；提示“1–2 分钟生效”</td></tr>
+        <tr><td>App 里点“下载玩家版”没反应</td><td>WebView 把 APK 当页面加载，不会下载</td><td>下载链接用绝对地址，并交给系统浏览器打开</td></tr>
+        <tr><td>玩家版里还显示“下载 App”</td><td>页面不知道自己在 App 里</td><td>识别玩家版 UA，自动隐藏下载区块</td></tr>
+        <tr><td>新封面在 App 里破图</td><td>App 读的是本地相对路径</td><td>封面/头像统一用线上绝对地址；打包时同步最新名单</td></tr>
+        <tr><td>别人能不能自己上传？</td><td>公开仓库人人可读</td><td>写入必须令牌；令牌只在内置的管理台 APK；管理台 APK 绝不外传</td></tr>
+        <tr><td>公开文档不小心写出口令</td><td>操作手册里带了管理口令，谁都能看</td><td>敏感文档移出公开仓库；口令换了才算彻底；文档只留“去哪找”的指引</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="warnline">安全底线（红字提醒）：管理台 APK 内含 GitHub 写入令牌和评论管理口令，属于机密文件，不要放网盘、不要发群、不要转发；公开仓库和公开文档里永远不要出现令牌、口令、Supabase 的 service_role key。玩家版 APK 不含任何密钥，可以放心公开。</p>
+
+    <h2><span class="n">7</span>成本和边界</h2>
+    <ul>
+      <li><b>费用：</b>GitHub Pages、Supabase 免费层、自己侧载 APK，全程 0 元。</li>
+      <li><b>网络：</b>国内维护站点、访问 GitHub 不需要翻墙，但 GitHub Pages 的线路偶尔不稳；手机管理台读写 GitHub 接口也需要网络能通。玩家如果访问慢，可以以后换国内托管或域名备案。</li>
+      <li><b>仓库公开：</b>别人可以看、可以复制你的站点文件，但改不了你的仓库；想保护内容可换私有仓库（Pages 需要相应套餐）。</li>
+      <li><b>容量：</b>封面、头像放仓库，视频别太大；仓库建议控制在 1 GB 内，较大视频走外链。</li>
+      <li><b>内容边界：</b>只收可核验的链接、视频或单文件网页版，不搬运安装包、压缩包、网盘包；作者说下架就撤。</li>
+    </ul>
+
+    <h2><span class="n">8</span>写在最后</h2>
+    <p>这套工作流最值钱的地方不是某个代码技巧，而是把<b>“收内容、做图、改数据、发布、验收、售后（下架/删评）”</b>整条链路压成了两个动作：</p>
+    <div class="hotbox">
+      <p>给 AI 发<b>两个链接</b>，剩下的它干。</p>
+      <p>给玩家一个<b>直连网站的 App</b>，网站更新它自动更新。</p>
+    </div>
+    <p>如果它对你也有用，直接照第 5 节的提示词起一个自己的站；踩坑清单可以帮你少走很多弯路。想交流也可以来「精品游戏库」找我。</p>
+
+    <div class="foot">
+      <p>相关文件：<a href="https://github.com/HaoPengWu666/jingpin-game-library/blob/main/工作流总结.md" target="_blank" rel="noopener">GitHub 上的 Markdown 版《工作流总结.md》</a> · <a href="https://github.com/HaoPengWu666/jingpin-game-library" target="_blank" rel="noopener">仓库源码</a></p>
+      <p>本站内容均由作者授权收录，只放链接与官方页面，不搬运安装包、不改代码。</p>
+    </div>
+  </main>
+
+  <footer class="site">精品游戏库 · 玩家自制，精选收录。</footer>
+</div>
+</body>
+</html>
