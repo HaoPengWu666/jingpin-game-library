@@ -20,6 +20,28 @@ window.SITE = {
 
 window.GAMES = [
   {
+    "id": "mojian-wenxian",
+    "title": "墨剑问仙",
+    "blurb": "站长新作：七职业中国风修仙肉鸽。万剑齐发、影分身瞬步、四层秘境四妖王，单机离线就能玩，手机横屏最佳。",
+    "author": {
+      "name": "路人戊",
+      "douyinId": "1284806040",
+      "handle": "",
+      "avatar": "assets/avatars/owner-lurenwu.jpg",
+      "url": "https://www.douyin.com/user/MS4wLjABAAAAgIIGD24bx7GBjtl-81nFup7uTu33zrZk4CRD1bfizMg"
+    },
+    "play": "games/mojian-wenxian.html",
+    "video": "",
+    "platform": "网页版",
+    "cat": "修仙肉鸽",
+    "tags": ["肉鸽", "修仙", "七职业", "像素"],
+    "cover": "assets/mojian-cover.png",
+    "coverPos": "50% 38%",
+    "verified": "2026-12-30",
+    "added": "2026-12-30",
+    "spotlight": true
+  },
+  {
     "id": "gangganghao",
     "title": "刚刚好",
     "blurb": "点一下，把针停在红缺口里。五针定手稳指数。",

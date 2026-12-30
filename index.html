@@ -299,6 +299,25 @@
     *{transition:none!important}
   }
   .noscript{padding:24px;background:var(--card);border:2px solid var(--ink);border-radius:12px;margin-top:24px}
+
+  /* 站长新作推荐位 */
+  .spot{display:flex;flex-direction:column;margin-top:26px;background:var(--card);
+    border:2px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:8px 8px 0 var(--ink)}
+  @media(min-width:760px){.spot{flex-direction:row;align-items:stretch}}
+  .spot-cover{position:relative;flex:0 0 auto;width:100%;aspect-ratio:16/9;
+    border-bottom:2px solid var(--ink);background:#17191E;overflow:hidden}
+  @media(min-width:760px){.spot-cover{width:330px;min-height:210px;border-bottom:0;border-right:2px solid var(--ink);aspect-ratio:auto}}
+  .spot-cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .spot-badge{position:absolute;top:10px;left:10px;background:var(--accent);color:#fff;
+    border:2px solid var(--ink);border-radius:8px;padding:3px 10px;
+    font-weight:900;font-size:13px;box-shadow:3px 3px 0 var(--ink)}
+  .spot-body{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;padding:18px 18px 16px}
+  .spot-body h2{margin:0;font-size:clamp(22px,4.2vw,30px);font-weight:900;letter-spacing:-.01em}
+  .spot-sub{margin:0;font-size:13px;color:var(--muted);font-weight:700}
+  .spot-desc{margin:0;color:var(--muted);font-size:14px}
+  .spot-actions{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap;padding-top:10px}
+  .spot-actions .btn{flex:0 0 auto;min-height:44px;padding:0 18px;font-weight:800;text-decoration:none}
+  @media(max-width:520px){.spot{margin-top:20px}}
 </style>
 </head>
 <body>
@@ -311,6 +330,10 @@
     </a>
     <nav class="top-right">
       <a class="top-link back" id="back-admin" href="admin.html" hidden>← 返回管理</a>
+      <button type="button" class="top-link" id="share-site-top" title="复制网站链接，发给朋友直接打开">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+        分享网站
+      </button>
       <a class="top-link" href="#submit">作者收录</a>
     </nav>
   </header>
@@ -331,6 +354,23 @@
         <button type="button" class="stat idbtn" id="copy-id" title="点击复制站长抖音号">
           <span>站长抖音号</span><b data-site="ownerId">1284806040</b><i>复制</i>
         </button>
+      </div>
+    </section>
+
+    <section class="spot" id="spotlight" aria-label="站长新作" hidden>
+      <div class="spot-cover">
+        <span class="spot-badge">站长新作</span>
+        <img id="spot-img" alt="站长新作封面">
+      </div>
+      <div class="spot-body">
+        <p class="spot-sub" id="spot-sub">作者本人做的修仙肉鸽，全网就在这个站能玩到</p>
+        <h2 id="spot-title"></h2>
+        <div class="spot-tags" id="spot-tags"></div>
+        <p class="spot-desc" id="spot-blurb"></p>
+        <div class="spot-actions">
+          <a class="btn primary" id="spot-play" target="_blank" rel="noopener">立即开玩 ▶</a>
+          <button type="button" class="btn ghost" id="share-site">分享给朋友</button>
+        </div>
       </div>
     </section>
 
@@ -716,6 +756,62 @@ document.write('<script src="data/games.js?v=' + Date.now() + '"><\/script>');
   $('#stat-games').textContent = GAMES.length;
   $('#stat-authors').textContent = Object.keys(authors).length;
   $('#stat-new').textContent = GAMES.filter(isNew).length;
+
+  // 站长新作推荐位（取 spotlight: true 的游戏，没有就藏起来）
+  (function(){
+    var spot = null;
+    for (var i = 0; i < GAMES.length; i++) if (GAMES[i].spotlight) { spot = GAMES[i]; break; }
+    var box = document.getElementById('spotlight');
+    if (!spot || !box) return;
+    document.getElementById('spot-title').textContent = spot.title || '';
+    document.getElementById('spot-blurb').textContent = spot.blurb || '';
+    var img = document.getElementById('spot-img');
+    if (spot.cover){ img.src = spot.cover; img.alt = spot.title + ' 封面'; } else { img.parentNode.style.display = 'none'; }
+    var tags = (spot.tags || []).map(function(t){ return '<span class="tag">' + t + '</span>'; }).join('');
+    if (spot.cat) tags = '<span class="tag new">' + spot.cat + '</span>' + tags;
+    document.getElementById('spot-tags').innerHTML = tags;
+    var play = document.getElementById('spot-play');
+    if (spot.play){ play.href = spot.play; play.hidden = false; } else { play.hidden = true; }
+    box.hidden = false;
+  })();
+
+  // 分享网站：复制当前链接，安卓 WebView 里回退到系统分享
+  (function(){
+    function share(){
+      var url = location.href.split('#')[0];
+      if (navigator.share){
+        navigator.share({ title: document.title, url: url }).catch(function(){});
+        return;
+      }
+      function fallback(){
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = url; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.left = '-999px';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {}
+        toast('复制失败，请长按地址栏复制当前链接');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url).then(function(){ toast('网站链接已复制，发给朋友就能直接打开'); }, fallback);
+      } else {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = url; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.left = '-999px';
+          document.body.appendChild(ta); ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          toast(ok ? '网站链接已复制，发给朋友就能直接打开' : '复制失败，请长按地址栏复制当前链接');
+        } catch (e) { fallback(); }
+      }
+    }
+    var b1 = document.getElementById('share-site'), b2 = document.getElementById('share-site-top');
+    if (b1) b1.addEventListener('click', share);
+    if (b2) b2.addEventListener('click', share);
+  })();
 
   // 分类（预设顺序在前，数据里其他分类排后面）
   var CATS = ['手速手稳', '反应挑战', '创意设计', '解谜动脑', '休闲其他'];
