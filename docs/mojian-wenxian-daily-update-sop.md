@@ -1,0 +1,124 @@
+# 墨剑问仙 · 日更新与自动更新（热更）SOP
+
+> **给下一个接手的 AI / 助手（Codex、DeepSeek、Claude 等）**：每次改完代码、发版或提交前，先读本文件，再按清单逐项打勾。
+> 项目总览与历史见 [`PROJECT_STATUS.md`](../PROJECT_STATUS.md)，逐版详情见 [`ITER_LOG.md`](../ITER_LOG.md)、[`UPLOAD_INFO.md`](UPLOAD_INFO.md)。
+
+---
+
+## 1. 两个仓库的分工（别搞混）
+
+| 仓库 / 目录 | 作用 | 什么时候写 |
+|---|---|---|
+| `HaoPengWu666/mojian-wenxian`（私有，本地工作副本 `/workspace/game-studio`） | **源码主仓库 + 长期记忆** | 每次改完代码和文档都必须 `git commit`；发版后 push |
+| `HaoPengWu666/jingpin-game-library`（公开，本地克隆 `/workspace/jgl-repo`） | 精品游戏库网站 + 游戏线上托管 + 手机热更源 | 日更新时写 `games/mojian-wenxian.html`、`game-version.json`；重打 APK 时写 `download/墨剑问仙-安卓版.apk` |
+
+**重要**：`沙箱 /workspace/管理台连接用令牌.txt` 中的细粒度 PAT **只授权 `jingpin-game-library`**，推私有源码仓库会 403/404。要 push 私有仓库，必须在 GitHub PAT 设置里额外勾选 `mojian-wenxian` 的 Contents 读写，或者让用户提供专用令牌；推不上去时至少保证本地 commit 已完成，并如实告知用户。
+
+---
+
+## 2. 日常日更新（只发线上，不打 APK）
+
+老板定的规矩：**平时只更新线上，手机热更壳自动拉新版； APK 攒几版或点名要时才重打。**
+
+按顺序执行：
+
+```bash
+# ① 改代码后跑完整验证链（全绿才可继续）
+cd /workspace/game-studio
+pnpm typecheck && pnpm test && pnpm sim && pnpm build && pnpm build:h5 && node tools/e2e.mjs
+node tools/verify-v35.mjs            # 当前最新专项；历史 v18~v29、v32~v34 一并回归
+node tools/verify-hotupdate.mjs --pre  # 本地构建物 + 热更壳自检
+
+# ② 升版本号：src/data/balance.ts 中 GAME_VERSION（手机壳靠这个比对）
+#    export const GAME_VERSION = '3.5.1';
+
+# ③ 重新构建单文件
+pnpm build
+
+# ④ 同步到公开站点本地克隆，并更新热更开关（! 最关键，漏了手机就不更新）
+cp /workspace/game-studio/dist/index.html /workspace/jgl-repo/games/mojian-wenxian.html
+printf '{"v": "3.5.1", "url": "https://haopengwu666.github.io/jingpin-game-library/games/mojian-wenxian.html"}\n' \
+  > /workspace/jgl-repo/game-version.json
+
+# ⑤ 提交并推送公开站点仓库
+cd /workspace/jgl-repo
+git add games/mojian-wenxian.html game-version.json
+git -c user.name=HaoPengWu666 -c user.email=haopengwu666@users.noreply.github.com commit -m 'release: 墨剑问仙 v3.5.1（简述改动）'
+TOKEN=$(grep -oE 'github_pat_[A-Za-z0-9_]+' /workspace/管理台连接用令牌.txt | head -1)
+git push "https://x-access-token:${TOKEN}@github.com/HaoPengWu666/jingpin-game-library.git" main
+
+# ⑥ 等 GitHub Pages 部署（通常 1 分钟内），核对线上一致性与热更链路
+cd /workspace/game-studio
+for i in 1 2 3 4 5 6; do node tools/verify-hotupdate.mjs && break; sleep 15; done
+md5sum dist/index.html /workspace/jgl-repo/games/mojian-wenxian.html
+
+# ⑦ 同步文档 + 源码提交
+#    更新 PROJECT_STATUS.md「当前版本」与「版本史」、ITER_LOG.md、PROGRESS.md、
+#    RELEASE/UPLOAD_INFO.md、RELEASE/DAILY_UPDATE_SOP.md
+cd /workspace/game-studio
+git add -A
+git -c user.name=HaoPengWu666 -c user.email=haopengwu666@users.noreply.github.com commit -m 'feat: v3.5.1 简述改动'
+git push origin HEAD       # 需要私有仓库写权限；无权限时如实告知用户
+```
+
+### 🔥 自动更新绝不能漏的 5 件事
+
+1. `GAME_VERSION` 升版本号（源码 `src/data/balance.ts`）。
+2. 线上 `games/mojian-wenxian.html` = 本次 `dist/index.html`（字节一致）。
+3. 线上 `game-version.json` 的 `v` **必须等于同一个版本号**——漏改 `v`，手机就完全不会更新。
+4. 跑 `node tools/verify-hotupdate.mjs` 确认线上清单与游戏包 4 个镜像（Pages / jsDelivr×2 / raw）版本、MD5 全一致。
+5. 源码 + 文档 commit 并 push 到私有仓库，让下一个 AI 知道这次改了什么、怎么自动更新。
+
+---
+
+## 3. 手机热更壳 v2 的工作方式（`android-shell/src/com/lurenwu/mojianwenxian/MainActivity.java`）
+
+- **存哪里**：应用私有持久目录 `getFilesDir()/hotweb/game-<v>.html`；旧壳 v3.0.3 及以前的 `cacheDir` 缓存首次启动自动迁移并删除（`cacheDir` 会被系统清缓存，是「偶尔不更新/更新后回退」的根因）。
+- **何时检查**：冷启动 `onCreate`、回前台 `onResume`（15s 节流）、游戏回主菜单 `Android.notifyAtMenu()`、设置页「检查更新」`Android.checkUpdateNow()`，共 4 个入口。
+- **何时生效**：下载校验通过后，停在主菜单或手动检查 → 立即 `loadUrl` 切新版并 Toast「已热更新到 v…」；对局/选关/选职业中 → Toast「下次启动自动生效（存档保留）」，页面一回到主菜单由 `notifyAtMenu` 自动切换，**不用重启重装**；存档在 `file://` 同一 origin 下互通。
+- **校验**：`.part` 临时下载 → 校验大小（512KB~12MB）+ `__game`/`<html>` 标记 + **含目标版本号字面量** → 原子改名；坏包/半截包绝不启用，启动也会校验已有缓存并回退内置版。
+- **多源**：清单与游戏包均走 GitHub Pages + jsDelivr(cdn/fastly) + raw 备用镜像，请求带 `?t=<毫秒>` 破 CDN 缓存；同一时刻只跑一个检查任务。
+- **JS 配合**：`MenuScene.create()` 调 `notifyAtMenu()`；`SettingsScene` 右上「检查更新」按钮 + 状态行；`__game.onUpdateStatus/checkUpdate/updateInfo` 在 `src/main.ts` 桥接。
+
+---
+
+## 4. 什么时候才重打 APK
+
+只有升级内置版本或老板点名要时才打：
+
+```bash
+# ① android-shell/AndroidManifest.xml：versionCode +1，versionName = 当前 GAME_VERSION
+# ② 打包（自签名证书复用，同签名可覆盖安装，存档保留）
+cd /workspace/game-studio
+bash android-shell/build.sh /workspace/墨剑问仙-安卓版-v<ver>.apk
+cp /workspace/墨剑问仙-安卓版-v<ver>.apk /workspace/墨剑问仙-安卓版.apk
+
+# ③ 如需要，同步下载包到公开站点并推送
+cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问仙-安卓版.apk
+# ④ 核对 dist、线上、APK 内置包三处 MD5 一致
+```
+
+当前 APK：**v3.5.0 / versionCode 30**（`/workspace/墨剑问仙-安卓版-v3.5.0.apk`）。
+
+---
+
+## 5. 常见坑（踩过，别再踩）
+
+- **换房残留**：`GameScene` 会被 `scene.start('Game')` 复用，类字段不会重新初始化；`create()` 开头必须清空按房 push 的数组（如 `minimapLabels`），否则重开一局崩溃。
+- **背景贴图像素机制**：静态背景里不要画成片绿色池/圆形法阵，会被玩家误当成毒沼/雷纹；局内动态地形（`TerrainEnt`）换房自动清空，带预警圈与动画。
+- **背景贴图数值**：`tools/make_stage_bg.py` 生成 `assets/art/bg_f01..20.png`，改背景后要重跑脚本并 `pnpm build`（单文件内联资源）。
+- **关卡难度**：`stageHpMult`/`stageDmgMult` 必须保持 1~100 层严格单调递增、`genStageMap` 按「小妖只数」递增（重怪只影响构成不挤掉怪量）；改完跑 `pnpm sim` 与 `verify-v35.mjs`。
+- **背包容量**：`BAG_CAP`/`BAG_PAGE_SIZE` 在 `balance.ts`，`stowItem`/`applyCarry`/`save.ts` 必须同步；满包时装备留地不吞，主攻键变【收集】提醒分解。
+- **更新管理台 APP 内置离线站点**：用 Python `zipfile` **逐条**替换 `assets/games/mojian-wenxian.html`、`assets/download/墨剑问仙-安卓版.apk` → `zipalign -f 4` → `apksigner sign`；shell `zip` 批量更新含中文文件名会静默失败。
+- **验证脚本过时断言**：每次改动涉及数值/布局/文案，跑一遍 `for v in 18 19 20 21 22 23 24 25 26 27 28 29 32 33 34 35; do node tools/verify-v$v.mjs; done`，如旧断言与新设计冲突，同步更新断言而不是回退功能。
+
+---
+
+## 6. 近期版本速览（v3.2.0 → v3.5.0）
+
+| 版本 | 关键改动 | 验收脚本 |
+|---|---|---|
+| v3.2.0 | 每 10 层一大关承继、24+1 妖王名册、特殊层雷劫/万毒、主菜单调整、**热更壳 v2 + 检查更新** | `verify-v32.mjs` |
+| v3.3.0 | 前 20 层 20 套专属布局 + 20 张主题像素背景、21 层起标「拓展层」、雷劫 2 秒预警、万毒小块毒沼 | `verify-v33.mjs` |
+| v3.4.0 | 顶部「第N层 · 地域 · 地名」、背景去伪毒池/假雷域、毒沼敌我同伤、雷泽雷纹间歇放电敌我同伤（雷修也受伤） | `verify-v34.mjs` |
+| v3.5.0 | 行囊 10→40 件 8 页 + 一键拆解、满包【收集】反复提醒、逐层严格递增难度与小兵数量 | `verify-v35.mjs` |
