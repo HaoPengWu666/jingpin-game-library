@@ -124,6 +124,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.4.0 | 顶部「第N层 · 地域 · 地名」、背景去伪毒池/假雷域、毒沼敌我同伤、雷泽雷纹间歇放电敌我同伤（雷修也受伤） | `verify-v34.mjs` |
 | v3.5.0 | 行囊 10→40 件 8 页 + 一键拆解、满包【收集】反复提醒、逐层严格递增难度与小兵数量 | `verify-v35.mjs` |
 | v3.6.0 | 双人联机共修（6 位房间号 + WebRTC 点对点 + 房主权威快照同步） | `verify-v36.mjs` |
+| v3.7.0 | 最多 4 人联机大修（选关 / 全员同步进房打 Boss / 结算断线可退出 / 原生剪贴板桥）+ 蛊师万蛊蚀天 | `verify-v37.mjs` |
 
 ---
 
@@ -132,4 +133,5 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 - **架构**：对齐《元气骑士》的混合 P2P——公共服务器只做房间目录/信令，不承载游戏数据；游戏数据走浏览器 WebRTC DataChannel 直连。
 - **文件**：`src/net/coop.ts`（PeerJS 公共云 `0.peerjs.com` + 6 位房间号 + STUN 池 + 心跳）；`src/scene/CoopScene.ts`（建房/加入/选职业大厅）；`src/scene/coopRuntime.ts`（房主权威：55ms 快照广播，客机 33ms 输入上报 + 快照插值渲染；队友移动/普攻/技能/受击分担）。`GameScene` 的 `netMode==='offline'` 路径完全不调用它们。
 - **关键约束**：WebRTC 需要 HTTPS 或 localhost；实测 APK 的 `file://` 页面也能建 DataChannel（`connected/open`），公共信令国内可达。PeerJS 已于 2023-12 停免费 TURN，对称 NAT/严格 CGNAT 可能连不上；手机切后台会挂起 JS，需保持亮屏并做断线提示。
-- **验收**：`node tools/verify-v36.mjs` 用两个真实浏览器经公共信令建连，验证房间号、职业同步、房主权威/客机快照、妖物同步、客机移动同步到房主队友、0 console error；改联机代码后必须跑它 + 全链回归。
+- **验收**：`node tools/verify-v36.mjs`（双人基础链路）与 **`node tools/verify-v37.mjs`**（4 人全场景：建房加入、剪贴板真实写入与失败兜底、选关、职业互相同步、同 seed 开局、换房与 Boss 全员同步、通关结算与断线按钮可点退出、蛊师新技能、0 console error）；改联机/复制/蛊师代码后必须跑它们 + 全链回归。
+- **v3.7.0 关键修复**：① 安卓壳 `MainActivity.java` 必须保留 `Android.copyText` 原生桥，否则 APK `file://` 复制房间号会假成功；② 房主 `enterRoom` 末尾要调 `coopOnHostRoomEnter` 并立即强制推一帧快照，客机才会同步换房/刷怪；③ 联机绝不读写单机存档，否则房主恢复旧档导致地图与客机不一致；④ 结算/暂歇/断线三类面板都必须有可点退出按钮。
