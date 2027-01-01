@@ -12,7 +12,7 @@
 | `HaoPengWu666/mojian-wenxian`（私有，本地工作副本 `/workspace/game-studio`） | **源码主仓库 + 长期记忆** | 每次改完代码和文档都必须 `git commit`；发版后 push |
 | `HaoPengWu666/jingpin-game-library`（公开，本地克隆 `/workspace/jgl-repo`） | 精品游戏库网站 + 游戏线上托管 + 手机热更源 | 日更新时写 `games/mojian-wenxian.html`、`game-version.json`；重打 APK 时写 `download/墨剑问仙-安卓版.apk` |
 
-**重要**：`沙箱 /workspace/管理台连接用令牌.txt` 中的细粒度 PAT **只授权 `jingpin-game-library`**，推私有源码仓库会 403/404。要 push 私有仓库，必须在 GitHub PAT 设置里额外勾选 `mojian-wenxian` 的 Contents 读写，或者让用户提供专用令牌；推不上去时至少保证本地 commit 已完成，并如实告知用户。
+**两枚令牌别拿错**：推私有源码仓库用沙箱 `/workspace/墨剑问仙私有仓库令牌.txt`（只授权 `mojian-wenxian`，Contents 读写，2027-01-29 到期）；推公开站点用 `/workspace/管理台连接用令牌.txt`（只授权 `jingpin-game-library`，2027-12-30 到期）。拿错令牌会 403/404；令牌到期后去 https://github.com/settings/personal-access-tokens 重新生成并更新对应文件。
 
 ---
 
@@ -58,7 +58,8 @@ md5sum dist/index.html /workspace/jgl-repo/games/mojian-wenxian.html
 cd /workspace/game-studio
 git add -A
 git -c user.name=HaoPengWu666 -c user.email=haopengwu666@users.noreply.github.com commit -m 'feat: v3.5.1 简述改动'
-git push origin HEAD       # 需要私有仓库写权限；无权限时如实告知用户
+TOKEN=$(grep -oE 'github_pat_[A-Za-z0-9_]+' /workspace/墨剑问仙私有仓库令牌.txt | head -1)
+git push "https://x-access-token:${TOKEN}@github.com/HaoPengWu666/mojian-wenxian.git" main:main
 ```
 
 ### 🔥 自动更新绝不能漏的 5 件事
