@@ -99,7 +99,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 # ④ 核对 dist、线上、APK 内置包三处 MD5 一致
 ```
 
-当前 APK：**v3.9.0 / versionCode 34**（`/workspace/墨剑问仙-安卓版-v3.9.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.9.0.apk`）。
+当前 APK：**v3.10.0 / versionCode 35**（`/workspace/墨剑问仙-安卓版-v3.10.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.10.0.apk`）。
 
 ---
 
@@ -127,6 +127,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.7.0 | 最多 4 人联机大修（选关 / 全员同步进房打 Boss / 结算断线可退出 / 原生剪贴板桥）+ 蛊师万蛊蚀天 | `verify-v37.mjs` |
 | v3.8.0 | TapTap 开放试玩版：联机暂关、20 层专属地图、技能优化、零权限离线 APK | `verify-taptap.mjs` |
 | v3.9.0 | 现有灵石 HUD（右上角图标+余额 / 底部现有灵石）、傀儡师·刺客看视频解锁（`unlockByAd`）+ 广告原生桥接位 | `verify-v39.mjs` |
+| v3.10.0 | 蛊师技能重做（2 大蛊虫爆开留毒域+小蛊虫 / 大招大毒域+5 只放射蛊虫）、职业重排（蛊修看视频解锁压轴、刺客前置 300）、难度上调（每大关 10 层升序 + 守关 Boss 更硬）、看视频复活每局 2 次 | `verify-v310.mjs` |
 
 ---
 
@@ -164,8 +165,18 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 ## 10. 现有灵石显示与广告解锁职业（v3.9.0 起）
 
 - **灵石显示**：`src/core/ui.ts#soulChip(scene, rightX, centerY, value, {size,depth})` 是统一的右上角蓝色灵石图标 + 余额胶囊（只读 HUD，不拦点击）；`SchoolScene` 底部 `footInfo` 明确写「现有灵石 N」，招募/广告解锁后调 `refreshBalanceAndCards()` 同步刷新右上角、底部与职业卡。境界用的是 `save.totalSouls`（累计），提示里必须带「累计/已累计」字样，别和 `save.souls`（现有）混用。
-- **广告解锁职业**：`SCHOOLS.puppet / assassin` 带 `unlockByAd: true`（`src/data/types.ts` + `schools.ts`）；点击卡片走 `SchoolScene.openUnlockPanel`：看视频解锁（主）/ 灵石招募（备选，缺灵石或缺成就置灰并显示差额）/ 取消。仅 `tapRewardedVideo()` 返回 true 才把职业 id 写进 `unlockedClasses`；中途关闭/失败不发奖。
+- **广告解锁职业（v3.10 起为蛊修）**：`SCHOOLS.gu` 带 `unlockByAd: true`（`src/data/types.ts` + `schools.ts`）；点击卡片走 `SchoolScene.openUnlockPanel`：看视频解锁（主）/ 灵石招募（1500 灵石 + 8 成就备选，缺灵石或缺成就置灰并显示差额）/ 取消。仅 `tapRewardedVideo()` 返回 true 才把职业 id 写进 `unlockedClasses`；中途关闭/失败不发奖。刺客（300/4）前置、傀儡师（1000/7）压轴，均走灵石直接招募。
 - **广告能力探测**（`src/core/tap.ts`）：`hasRewardedVideo()` 认 `window.tap`（TapTap 宿主）和 `window.Android.showRewardedVideo`（安卓原生桥）；原生桥契约：前端 `Android.showRewardedVideo(reqId)` → 原生播完/关闭后 `web.evaluateJavascript("window.__mojianAdResult&&window.__mojianAdResult('reqId', true/false)")`，`true` 才发奖，前端 120s 超时兜底。
-- **当前 APK 未接广告 SDK**：无广告能力时面板显示「暂未接入视频广告」，看视频按钮置灰，灵石招募照常可用（别删这条备选，否则新玩家永远解锁不了傀儡师/刺客）。
+- **当前 APK 未接广告 SDK**：无广告能力时面板显示「暂未接入视频广告」，看视频按钮置灰，灵石招募照常可用（别删这条备选，否则新玩家永远解锁不了蛊修）。
 - **真要接 TapADN/Dirichlet**：按 `RELEASE/AD_MONETIZATION.md` 走（建媒体→激励视频推广位→SDK aar→`MainActivity` 实现 `showRewardedVideo`→补 `INTERNET` 与隐私/权限物料）；注意接广告=联网+商业化，TapTap 开放试玩「不联网免备案」口径会失效。
 - **验收**：`node tools/verify-v39.mjs`（无广告环境 / `window.tap` mock / `window.Android` 桥三种环境，含中途关闭不发奖、灵石招募扣费与余额刷新）。
+
+---
+
+## 11. 蛊师技能 / 难度曲线 / 看视频复活（v3.10.0 起）
+
+- **蛊师技能**（`GameScene.ts`）：一技能「万蛊蚀天」掷 2 只 `p_gubug_big`（`onExplode` 回调 `guSkillBloom`），每只命中或 1.6s 到期炸开 → 原地 1 片小毒域（半径 `62 * poisonZoneMult`，同旧小毒沼）+ 1 只 `p_gubug` 小蛊虫；大招「万蛊噬心」= 玩家脚下 1 片大毒域（半径 `156 * poisonZoneMult`，6s+）+ 5 只 `p_gubug_big` 呈 72° 放射并 `homing` 追敌，不额外铺小毒沼。`ProjEnt.onExplode` 在命中爆炸 / 寿命到期两处触发，`deactivateProj`/`spawnEnemyProj` 负责清空避免复用残留。
+- **职业顺序与解锁**：`SCHOOLS` / `SCHOOL_LIST` / `SCHOOL_IDS` 顺序 = 剑/符/雷/刺客/体修/傀儡师/蛊。成本 0/0/120/300/600/1000/1500，成就 0/0/2/4/5/7/8；仅 `gu.unlockByAd = true`。改顺序会动选角页卡片 x 坐标（`48 + i*91`）与 `lore.ts#nextGoalText` 文案，旧验收脚本如按索引点卡要同步。
+- **难度曲线**（`src/data/stages.ts`）：`stageHpMult = 0.9*1.032^(f-1)*(1+0.024*(step-1))*1.22^chap`，`stageDmgMult = 0.85*1.026^(f-1)*(1+0.022*(step-1))*1.22^chap`；必须保持跨关倍率足够大才能 10→11 层单调（改参数后用 `verify-v310` 的单调断言校验）。Boss 本体在第 4 层起额外 `bossTune=1.08`（`spawnBoss`）。20 层约 ×2.43 血 / ×2.02 伤（v3.9 为 ×2.11 / ×1.68）。
+- **看视频复活**：`AD_REVIVE_MAX = 2`（`balance.ts`），`RunState.adReviveLeft` 随存档；`GameScene.onPlayerDown()` 先消耗功法/天赋的 `reviveLeft`（九转还魂），再判断 `netMode==='offline' && adReviveLeft>0 && hasRewardedVideo()` → `phase='dead'` + `overlayKind='revive'` + `openRevivePanel()`；`step()` 在 `phase==='dead' && overlayKind==='revive'` 时直接 return（暂停 `clearTimer`，否则会 1.25s 自动结算）。「看视频复活」看完才 `adReviveLeft--` 并 `doAdRevive()`（半血 + 1.6s 无敌 + 震退）；失败重开面板不扣次数；「接受陨落」→ `finishRun(false)`。**无广告能力或次数用尽时不弹面板**，保持原 1.25s 死亡结算（旧回归脚本依赖此行为）。
+- **验收**：`node tools/verify-v310.mjs`（A 数据/B 选角顺序/C 蛊师技能实测/D 广告复活全流程/D2 无广告/D 接受陨落/E 0 报错）与 `verify-v39.mjs`（灵石 HUD + 蛊修看视频解锁）必跑。
