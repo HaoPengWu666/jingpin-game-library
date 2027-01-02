@@ -99,7 +99,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 # ④ 核对 dist、线上、APK 内置包三处 MD5 一致
 ```
 
-当前 APK：**v3.13.0 / versionCode 40**（国内直连热更加固重打包）（`/workspace/墨剑问仙-安卓版-v3.13.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.13.0.apk`）。
+当前 APK：**v3.13.0 / versionCode 41**（双渠道联机开关 + 国内直连热更）（`/workspace/墨剑问仙-安卓版-v3.13.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.13.0.apk`）。
 
 ---
 
@@ -130,7 +130,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.10.0 | 蛊师技能重做（2 大蛊虫爆开留毒域+小蛊虫 / 大招大毒域+5 只放射蛊虫）、职业重排（蛊修看视频解锁压轴、刺客前置 300）、难度上调（每大关 10 层升序 + 守关 Boss 更硬）、看视频复活每局 2 次 | `verify-v310.mjs` |
 | v3.11.0 | 灵力经济收紧（回蓝 2.2/s、击杀 3、灵露小怪 0.8%/精英 12%、瓶回 40%）、新增回灵成长（天赋「吐纳」+ 装备词缀「回灵」） | `verify-v311.mjs` |
 | v3.12.0 | 蛊师一技能基础只留 1 片毒域（1 只大蛊虫），额外毒域改由蛊修天赋「叠蛊」逐星叠加（1★ 2 片 → 3★ 4 片）；天赋树 35 节点、职业页单行居中 | `verify-v312.mjs` |
-| v3.13.0 | 行囊装备「查看详情」：选中后底行即显示全部词缀名与机制名，点「查看详情」展开紧凑详情卡看全词缀说明/仙品机制/风味，卡内可直接装备·卸下·拆解·收起；热更壳加固（清单多源取最高版本 + 国内直连镜像优先 + sha256 校验 + 全镜像一致性自检），versionCode 40 | `verify-v313.mjs` + `verify-hotupdate.mjs` |
+| v3.13.0 | 行囊装备「查看详情」：选中后底行即显示全部词缀名与机制名，点「查看详情」展开紧凑详情卡看全词缀说明/仙品机制/风味，卡内可直接装备·卸下·拆解·收起；热更壳加固（清单多源取最高版本 + 国内直连镜像优先 + sha256 校验 + 全镜像一致性自检），versionCode 41 | `verify-v313.mjs` + `verify-hotupdate.mjs` + `verify-coop-build.mjs` |
 
 ---
 
@@ -270,3 +270,13 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
   node tools/verify-hotupdate.mjs                     # 必须 ALL PASS
   ```
 - **旧壳升级说明**：已装 v3.7.0 / versionCode 36~39 的旧壳代码里只有国外源，国内直连仍可能超时；**让用户重装一次 versionCode 40 热更版 APK（同签名，存档保留）**即可长期国内直连自动热更。TapTap 上架包仍是零权限离线包，不走热更，每次发版需重新提审 APK。
+
+---
+
+## 17. 双渠道联机开关：手机版 APK 开放联机 / TapTap 敬请期待（v3.13.0 / versionCode 41）
+
+- **背景**：4 人 WebRTC 联机共修引擎（`src/net/coop.ts`、`src/scene/CoopScene.ts`、`src/scene/coopRuntime.ts`）早已完成并修过两轮；之前为 TapTap 零权限离线提审把总开关 `COOP_ENABLED` 硬关成 `false`，导致手机版 APK 也一起关了。
+- **实现**：`src/net/coop.ts` 改 `COOP_ENABLED = isCoopBuild()`，读取打包时注入的 `window.__MOJIAN_COOP__`；`android-shell/build.sh` 默认（手机版）往 `assets/web/index.html` 的 `<head>` 注入 `<script>window.__MOJIAN_COOP__=1;</script>`，`TAP_CLEAN=1`（TapTap 包）不注入。同一份 `dist/index.html` 产出两枚 APK，无需两套游戏代码。
+- **界面**：手机版主菜单显示「联机共修」（直接进入 4 人联机大厅）；TapTap 包显示「联机共修 · 敬请期待」，点击提示「TapTap 开放试玩版暂未开放联机；安装手机版 APK 可实现 4 人联机对战」，零外部请求。
+- **发版必做**：`dist/index.html` 变化后必须重跑 `node tools/write_manifest.mjs` 重算 `sha256` 并推送，否则壳会拒收新包；再用 `tools/verify-coop-build.mjs` 验收两枚 APK 的标记/权限/菜单与点击行为。
+- **可复用热更知识库**：已沉淀到 `HaoPengWu666/jingpin-game-library` 的 `docs/hotupdate/`（以及待推送独立仓库 `android-hotupdate-kit`），含借鉴来源、国内镜像实测表、通用安卓壳模板、发版 SOP 与 jsDelivr 静默停更复盘，供后续其他 APK 直接复用。
