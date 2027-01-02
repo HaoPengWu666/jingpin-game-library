@@ -24,16 +24,18 @@ APP_VER="${APP_VER:-1.0.0}"
 rm -rf build assets/web && mkdir -p build/gen build/classes build/dex assets/web
 cp "$DIST_HTML" assets/web/index.html
 printf '%s' "$APP_VER" > assets/web/version.txt
-MANIFEST="$HERE/AndroidManifest.xml"
+SRC_MANIFEST="$HERE/AndroidManifest.xml"
 if [ "$OFFLINE_BUILD" = "1" ]; then
-  MANIFEST="$HERE/AndroidManifest.offline.xml"
+  SRC_MANIFEST="$HERE/AndroidManifest.offline.xml"
   touch assets/web/offline.txt
   [ -n "$OUT_APK" ] || OUT_APK="/workspace/app-offline.apk"
 else
   rm -f assets/web/offline.txt
   [ -n "$OUT_APK" ] || OUT_APK="/workspace/app-online.apk"
 fi
-sed -i -E "s/android:versionName=\"[0-9.]+\"/android:versionName=\"$APP_VER\"/" "$MANIFEST"
+# 只改构建副本，绝不改模板原文件
+MANIFEST="$HERE/build/AndroidManifest.xml"
+sed -E "s/android:versionName=\"[0-9.]+\"/android:versionName=\"$APP_VER\"/" "$SRC_MANIFEST" > "$MANIFEST"
 echo "内置版本: $APP_VER（离线=$OFFLINE_BUILD）"
 if grep -q 'type="module"' assets/web/index.html; then
   echo "打包中止：index.html 仍含 type=module，file:// 无法加载（请打成内联 IIFE 单文件）" >&2
@@ -43,8 +45,15 @@ fi
 $BT/aapt2 compile --dir res -o build/res.zip
 $BT/aapt2 link -I "$AJ" --manifest "$MANIFEST" -o build/base.apk build/res.zip \
   -A assets --java build/gen --min-sdk-version 26 --target-sdk-version 34
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJ" -d build/classes \
-  $(find src build/gen -name '*.java') 2>&1 | grep -v "bootstrap class path" || true
+JAVAC_LOG="$(mktemp)"
+if ! javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJ" -d build/classes \
+  $(find src build/gen -name '*.java') >"$JAVAC_LOG" 2>&1; then
+  grep -v "bootstrap class path" "$JAVAC_LOG" >&2 || true
+  rm -f "$JAVAC_LOG"
+  exit 1
+fi
+grep -v "bootstrap class path" "$JAVAC_LOG" >&2 || true
+rm -f "$JAVAC_LOG"
 $BT/d8 --lib "$AJ" --min-api 26 --output build/dex $(find build/classes -name '*.class')
 zip -j -q build/base.apk build/dex/classes.dex
 $BT/zipalign -f 4 build/base.apk build/aligned.apk
