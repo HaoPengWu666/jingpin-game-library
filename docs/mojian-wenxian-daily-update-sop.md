@@ -99,7 +99,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 # ④ 核对 dist、线上、APK 内置包三处 MD5 一致
 ```
 
-当前 APK：**v3.13.0 / versionCode 38**（`/workspace/墨剑问仙-安卓版-v3.13.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.13.0.apk`）。
+当前 APK：**v3.13.0 / versionCode 39**（热更修复重打包）（`/workspace/墨剑问仙-安卓版-v3.13.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.13.0.apk`）。
 
 ---
 
@@ -130,7 +130,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.10.0 | 蛊师技能重做（2 大蛊虫爆开留毒域+小蛊虫 / 大招大毒域+5 只放射蛊虫）、职业重排（蛊修看视频解锁压轴、刺客前置 300）、难度上调（每大关 10 层升序 + 守关 Boss 更硬）、看视频复活每局 2 次 | `verify-v310.mjs` |
 | v3.11.0 | 灵力经济收紧（回蓝 2.2/s、击杀 3、灵露小怪 0.8%/精英 12%、瓶回 40%）、新增回灵成长（天赋「吐纳」+ 装备词缀「回灵」） | `verify-v311.mjs` |
 | v3.12.0 | 蛊师一技能基础只留 1 片毒域（1 只大蛊虫），额外毒域改由蛊修天赋「叠蛊」逐星叠加（1★ 2 片 → 3★ 4 片）；天赋树 35 节点、职业页单行居中 | `verify-v312.mjs` |
-| v3.13.0 | 行囊装备「查看详情」：选中后底行即显示全部词缀名与机制名，点「查看详情」展开紧凑详情卡看全词缀说明/仙品机制/风味，卡内可直接装备·卸下·拆解·收起 | `verify-v313.mjs` |
+| v3.13.0 | 行囊装备「查看详情」：选中后底行即显示全部词缀名与机制名，点「查看详情」展开紧凑详情卡看全词缀说明/仙品机制/风味，卡内可直接装备·卸下·拆解·收起；热更壳加固（清单多源取最高版本 + CDN 镜像一致性自检），versionCode 39 | `verify-v313.mjs` + `verify-hotupdate.mjs` |
 
 ---
 
@@ -219,3 +219,22 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
   3. **紧凑详情卡**：`slicePanel` 面板 440×184，中心 `(320, 232)`（覆盖 y=140..324，**不铺全屏暗遮罩**，顶部栏、四槽位上半、底部「合上包」始终可见）；显示名称+品质部位、主属性、`affixText(a)` 全量词缀说明、仙品机制【名】+desc、风味文本；卡内自带「装备/卸下」「拆解」「收起」按钮（复用 `doEquip`/`doSalvage` 局部函数），无需先收起再操作。
 - **易踩坑**：① 详情卡与「品质说明」互斥（`bagLegend=true` 时自动 `bagDetail=false`），否则两个浮层叠在一起；② `bagDetail` 打开时跳过原操作行按钮绘制，避免被详情卡盖住造成重复交互对象；③ 机制描述超过 24 字时给两行高度（dy += 30），避免与风味/按钮重叠；④ 测试断言包中卡片词缀名需与造的数据一致（`dashCritNext`=蓄势、`dmgVsAfflictedPct`=噬痛）。
 - **验收**：`node tools/verify-v313.mjs`（默认不弹窗 → 选中底行摘要 → 详情卡全量词缀/机制/风味 → 卡内拆解 → 槽位「卸下」→ 与品质说明互斥 → 合上包复位 → 0 console error）。
+
+---
+
+## 15. 热更新静默停更故障与修复（v3.13.0 / versionCode 39，2027-01-02）
+
+- **现象**：用户手机停在 v3.7.0，之前热更成功过一次，之后不再更新；线上 `game-version.json` 一直是 3.13.0，看似「已上传」。
+- **根因（已实测确认）**：`cdn.jsdelivr.net/gh/...@main` 的 `@main` 分支缓存 TTL 7 天且忽略 `?t=` 参数，清单长期卡在 **`{"v": "3.7.0"}`**（游戏包卡在 3.9.0）。旧壳 `fetchManifest()` 是「多源中第一个成功即用」，当 GitHub Pages 主源偶发超时落到 jsDelivr 时，拿到 3.7.0 与本地内置 3.7.0 相同 → `compareVersions(remote, base) <= 0` → 静默判定「已是最新」，后续源根本不再尝试，于是彻底停更。
+- **应急修复（对已安装旧壳立即生效，无需重装）**：用 jsDelivr 官方 purge 接口清掉陈旧缓存，旧壳不用改代码即可恢复更新：
+  ```bash
+  curl -s "https://purge.jsdelivr.net/gh/HaoPengWu666/jingpin-game-library@main/game-version.json"
+  curl -s "https://purge.jsdelivr.net/gh/HaoPengWu666/jingpin-game-library@main/games/mojian-wenxian.html"
+  ```
+- **根本修复（MainActivity.java，versionCode 39）**：
+  1. `fetchManifest()` → `fetchBestManifest()`：拉全部 4 个清单源，**取版本号最高的一份**（`compareVersions(cur.version, best.version) > 0`），任何陈旧镜像都不能再拖累更新；
+  2. 下载仍按清单 `url` 展开 4 个镜像候选，经 `looksLikeGame`（大小 + `__game`/`<html` + 目标版本号）校验，坏包/旧包绝不启用；
+  3. 新增 `lastDiag` 与 JS 桥 `updateDiag()`：手动「检查更新」失败时直接显示具体原因（哪个源/什么错），不再静默；
+  4. `verify-hotupdate.mjs` 新增 A 段壳断言与 **D 段「全部 4 个清单源 + 4 个游戏包源与本地 dist 字节一致」**，发版前即发现陈旧镜像并打印 purge 命令。
+- **发版必做**：每次更新 `game-version.json` / `games/mojian-wenxian.html` 后，先跑 `node tools/verify-hotupdate.mjs`；若 D 段报 jsDelivr 不一致，先执行上面两条 purge 再重跑，必须 ALL PASS 才算发版完成。GitHub Pages 部署本身有约 1 分钟延迟，刚 push 后需等清单生效再验。
+- **上架口径（务必区分）**：TapTap 提审包是**零权限离线包**（无 INTERNET、无热更代码），上架后玩家**不会热更新**，每次更新都要重新打包提审 APK，玩家在 TapTap 商店点更新；私发热更版（带 INTERNET）才走上述热更链路。
