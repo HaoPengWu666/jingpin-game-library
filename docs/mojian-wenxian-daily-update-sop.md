@@ -99,7 +99,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 # ④ 核对 dist、线上、APK 内置包三处 MD5 一致
 ```
 
-当前 APK：**v3.11.0 / versionCode 36**（`/workspace/墨剑问仙-安卓版-v3.11.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.11.0.apk`）。
+当前 APK：**v3.12.0 / versionCode 37**（`/workspace/墨剑问仙-安卓版-v3.12.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.12.0.apk`）。
 
 ---
 
@@ -129,6 +129,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.9.0 | 现有灵石 HUD（右上角图标+余额 / 底部现有灵石）、傀儡师·刺客看视频解锁（`unlockByAd`）+ 广告原生桥接位 | `verify-v39.mjs` |
 | v3.10.0 | 蛊师技能重做（2 大蛊虫爆开留毒域+小蛊虫 / 大招大毒域+5 只放射蛊虫）、职业重排（蛊修看视频解锁压轴、刺客前置 300）、难度上调（每大关 10 层升序 + 守关 Boss 更硬）、看视频复活每局 2 次 | `verify-v310.mjs` |
 | v3.11.0 | 灵力经济收紧（回蓝 2.2/s、击杀 3、灵露小怪 0.8%/精英 12%、瓶回 40%）、新增回灵成长（天赋「吐纳」+ 装备词缀「回灵」） | `verify-v311.mjs` |
+| v3.12.0 | 蛊师一技能基础只留 1 片毒域（1 只大蛊虫），额外毒域改由蛊修天赋「叠蛊」逐星叠加（1★ 2 片 → 3★ 4 片）；天赋树 35 节点、职业页单行居中 | `verify-v312.mjs` |
 
 ---
 
@@ -176,7 +177,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 
 ## 11. 蛊师技能 / 难度曲线 / 看视频复活（v3.10.0 起）
 
-- **蛊师技能**（`GameScene.ts`）：一技能「万蛊蚀天」掷 2 只 `p_gubug_big`（`onExplode` 回调 `guSkillBloom`），每只命中或 1.6s 到期炸开 → 原地 1 片小毒域（半径 `62 * poisonZoneMult`，同旧小毒沼）+ 1 只 `p_gubug` 小蛊虫；大招「万蛊噬心」= 玩家脚下 1 片大毒域（半径 `156 * poisonZoneMult`，6s+）+ 5 只 `p_gubug_big` 呈 72° 放射并 `homing` 追敌，不额外铺小毒沼。`ProjEnt.onExplode` 在命中爆炸 / 寿命到期两处触发，`deactivateProj`/`spawnEnemyProj` 负责清空避免复用残留。
+- **蛊师技能**（`GameScene.ts`）：一技能「万蛊蚀天」掷 `1 + d.guSkillExtra` 只 `p_gubug_big`（`onExplode` 回调 `guSkillBloom`），每只命中或 1.6s 到期炸开 → 原地 1 片小毒域（半径 `62 * poisonZoneMult`，同旧小毒沼）+ 1 只 `p_gubug` 小蛊虫；**v3.12 起基础 `guSkillExtra = 0`（只 1 只大蛊虫 / 1 片毒域）**，更多毒域靠蛊修天赋「叠蛊」（`gu_t4`）逐星叠出来（详见第 13 节）；大招「万蛊噬心」= 玩家脚下 1 片大毒域（半径 `156 * poisonZoneMult`，6s+）+ 5 只 `p_gubug_big` 呈 72° 放射并 `homing` 追敌，不额外铺小毒沼。`ProjEnt.onExplode` 在命中爆炸 / 寿命到期两处触发，`deactivateProj`/`spawnEnemyProj` 负责清空避免复用残留。
 - **职业顺序与解锁**：`SCHOOLS` / `SCHOOL_LIST` / `SCHOOL_IDS` 顺序 = 剑/符/雷/刺客/体修/傀儡师/蛊。成本 0/0/120/300/600/1000/1500，成就 0/0/2/4/5/7/8；仅 `gu.unlockByAd = true`。改顺序会动选角页卡片 x 坐标（`48 + i*91`）与 `lore.ts#nextGoalText` 文案，旧验收脚本如按索引点卡要同步。
 - **难度曲线**（`src/data/stages.ts`）：`stageHpMult = 0.9*1.032^(f-1)*(1+0.024*(step-1))*1.22^chap`，`stageDmgMult = 0.85*1.026^(f-1)*(1+0.022*(step-1))*1.22^chap`；必须保持跨关倍率足够大才能 10→11 层单调（改参数后用 `verify-v310` 的单调断言校验）。Boss 本体在第 4 层起额外 `bossTune=1.08`（`spawnBoss`）。20 层约 ×2.43 血 / ×2.02 伤（v3.9 为 ×2.11 / ×1.68）。
 - **看视频复活**：`AD_REVIVE_MAX = 2`（`balance.ts`），`RunState.adReviveLeft` 随存档；`GameScene.onPlayerDown()` 先消耗功法/天赋的 `reviveLeft`（九转还魂），再判断 `netMode==='offline' && adReviveLeft>0 && hasRewardedVideo()` → `phase='dead'` + `overlayKind='revive'` + `openRevivePanel()`；`step()` 在 `phase==='dead' && overlayKind==='revive'` 时直接 return（暂停 `clearTimer`，否则会 1.25s 自动结算）。「看视频复活」看完才 `adReviveLeft--` 并 `doAdRevive()`（半血 + 1.6s 无敌 + 震退）；失败重开面板不扣次数；「接受陨落」→ `finishRun(false)`。**无广告能力或次数用尽时不弹面板**，保持原 1.25s 死亡结算（旧回归脚本依赖此行为）。
@@ -192,3 +193,16 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 - **天赋页布局**：通用页从 12 → 13 节点，改为 4 列 × 4 行（`w=144 h=64`，列距 154、行距 68、首卡中心 `(90,117)`，说明 9px）；改通用节点顺序/数量必须同步 `TalentScene` 坐标、`MenuScene` 的 `TALENTS.length` 与 `verify-v24.mjs` 的点击坐标 `(90,117)`。新增 4 字名 + 3 位数价格时注意卡片首行会挤，说明文案控制在两行内。
 - **文案同步**：`HelpScene` 灵力条目、`lore.ts` 不变；`STORE/TAPTAP_SUBMIT_GUIDE/SUBMIT_CHECKLIST/AD_MONETIZATION` 已按 v3.11 口径更新。
 - **验收**：`node tools/verify-v311.mjs`（A 数据 / B 实战自然回蓝·击杀回蓝·小怪与精英掉蓝阈值 / C 蓝不足放不出技能 / D 点亮「吐纳」后回蓝 ×1.3 / E 0 报错）；单测 `tests/mana.test.ts`。
+
+
+---
+
+## 13. 蛊师毒域成长「叠蛊」与职业天赋页布局（v3.12.0 起）
+
+- **设计意图**：蛊师不能一开局就靠一技能铺 3~4 片毒域平推——基础只有 1 只大蛊虫（1 片毒域 + 1 只小蛊虫），更多毒域要靠局外长期积累。
+- **词条与天赋**：`Mods.guSkillExtra` → `Derived.guSkillExtra`（整数下限 0，`src/systems/run.ts`）；天赋 `gu_t4`「叠蛊」（蛊修专属第 4 节点，360 灵石，前置 `gu_t1`「蛊巢」，`mods: { guSkillExtra: 1 }`，`COUNT_STEP.guSkillExtra = 2` 让升星线性叠加：1★ +1 / 2★ +2 / 3★ +3，一技能 1→2→3→4 只大蛊虫）。升星费用 432 / 648。
+- **技能实现**（`GameScene.ts` 一技能分支）：`const n = 1 + d.guSkillExtra`，`i` 从 0..n-1 以 `baseAng + (i - (n-1)/2) * 0.24` 均匀扇形展开，每只参数与旧版一致（直伤 1.55、爆炸 0.5、毒域 1.25/s、半径 62×`poisonZoneMult`、小蛊虫 0.95）。普攻「蛊虫群」仍是一次 2 只追踪小蛊虫，不随叠蛊变化。
+- **模拟器口径**（`src/core/simulate.ts`）：蛊师技能/毒域系数 `1 + 0.36 * (1 + d.guSkillExtra)`；1★（2 片）正好回到 v3.10 的 1.72，基础 ≈ 0.79×，3★ ≈ 1.42×。
+- **天赋页布局**（`TalentScene`）：通用页保持 4 列 × 4 行（首卡 `(90,117)`）；**职业页改为单行居中**，`w=142 h=118`、间隙 14、`y=214`，第 i 张中心 `x = 320 - total/2 + 71 + i*156`（3 张：164/320/476；4 张：86/242/398/554）。以后再加职业节点（≥5）需要改成两行或缩小卡片。
+- **易踩坑**：① 新增/改动天赋数量必须同步 `tests/data.test.ts`（35 节点、蛊修 4）、`tests/equip.test.ts`（`talentsForClass(s)` 蛊修 4 其余 3）、`tests/meta-progress.test.ts`（35）、`verify-v24.mjs`（35、天赋 1/35）、`verify-v311.mjs`（35、0/35）、`verify-v37.mjs`/`verify-v310.mjs`/`verify-taptap.mjs` 的蛊师一技能断言（基础 1 只大蛊虫）。② `verify-v312.mjs` 实机探针每轮要先回 `Menu` 再 `importSave`（`getSave` 有内存缓存，直接改 localStorage 无效）并重新 `start`，否则读到上一局残留；清场后大蛊虫会直飞撞墙提前消散，探针里先降速 `vx/vy *= 0.35` 再统计毒域峰值。
+- **验收**：`node tools/verify-v312.mjs`（A 数据层 / B 天赋页 4 卡与点亮升星 / C 实机 0~3★ 毒域数 1→4 与普攻不变 / 0 报错）；单测 `tests/gu.test.ts`。
