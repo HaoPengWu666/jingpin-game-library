@@ -54,7 +54,7 @@ https://github.com/new?name=android-hotupdate-kit&description=Android+WebView+%E
 **第 2 步（二选一）：**
 
 - **方式 A · 让我直接推（最省事）**：建仓后把新仓库加入 GitHub 令牌授权（或给一个含 `Contents: read/write` 的新令牌），我执行 `GITHUB_TOKEN=... bash scripts/push-new-repo.sh`，全部文件一步到位。
-- **方式 B · 不授权，自己拖**：下载本 Kit 的打包 ZIP，解压后在空仓库点 `Add file → Upload files`，把解压出的全部文件/文件夹拖进去提交即可。
+- **方式 B · 不授权，自己拖**：下载本 Kit 的打包 ZIP（https://github.com/HaoPengWu666/jingpin-game-library/archive/refs/heads/hotupdate-kit.zip ），解压后进入顶层目录 `jingpin-game-library-hotupdate-kit/`，把里面的 `README.md`、`docs/`、`template/`、`scripts/`、`tools/`、`examples/`、`LICENSE` 拖进空仓库的 `Add file → Upload files` 并提交。
 
 > 建仓完成后，本 Kit 的完整内容同时可在公开仓库 `HaoPengWu666/jingpin-game-library` 的 `docs/hotupdate/` 目录直接查看与复制。
 
