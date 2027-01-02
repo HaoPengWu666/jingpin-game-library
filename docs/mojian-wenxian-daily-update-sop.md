@@ -99,7 +99,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 # ④ 核对 dist、线上、APK 内置包三处 MD5 一致
 ```
 
-当前 APK：**v3.5.0 / versionCode 30**（`/workspace/墨剑问仙-安卓版-v3.5.0.apk`）。
+当前 APK：**v3.9.0 / versionCode 34**（`/workspace/墨剑问仙-安卓版-v3.9.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.9.0.apk`）。
 
 ---
 
@@ -126,6 +126,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.6.0 | 双人联机共修（6 位房间号 + WebRTC 点对点 + 房主权威快照同步） | `verify-v36.mjs` |
 | v3.7.0 | 最多 4 人联机大修（选关 / 全员同步进房打 Boss / 结算断线可退出 / 原生剪贴板桥）+ 蛊师万蛊蚀天 | `verify-v37.mjs` |
 | v3.8.0 | TapTap 开放试玩版：联机暂关、20 层专属地图、技能优化、零权限离线 APK | `verify-taptap.mjs` |
+| v3.9.0 | 现有灵石 HUD（右上角图标+余额 / 底部现有灵石）、傀儡师·刺客看视频解锁（`unlockByAd`）+ 广告原生桥接位 | `verify-v39.mjs` |
 
 ---
 
@@ -157,3 +158,14 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 - **资质**：不联网 + 无内购走「开放试玩」，个人认证开发者免软著/版号/ICP 备案；**若以后把 `COOP_ENABLED` 改回 true，属于「单机改联网」大变动，需按联网游戏办 ICP 核准/备案后再发版**。
 - **验收**：`node tools/verify-taptap.mjs`（20 关上限、零外部请求、1~20 层逐层实测、技能优化、0 console error）；改上限/联机开关/技能/打包后必须跑它 + 全链回归。
 - **提审材料**：`RELEASE/TAPTAP_SUBMIT_GUIDE.md` 列出后台步骤与所有本地文件路径；截图可用 `node tools/record_taptap_shots.mjs` 重拍，实机录屏用 `node tools/record_taptap_video.mjs` 重录。
+
+---
+
+## 10. 现有灵石显示与广告解锁职业（v3.9.0 起）
+
+- **灵石显示**：`src/core/ui.ts#soulChip(scene, rightX, centerY, value, {size,depth})` 是统一的右上角蓝色灵石图标 + 余额胶囊（只读 HUD，不拦点击）；`SchoolScene` 底部 `footInfo` 明确写「现有灵石 N」，招募/广告解锁后调 `refreshBalanceAndCards()` 同步刷新右上角、底部与职业卡。境界用的是 `save.totalSouls`（累计），提示里必须带「累计/已累计」字样，别和 `save.souls`（现有）混用。
+- **广告解锁职业**：`SCHOOLS.puppet / assassin` 带 `unlockByAd: true`（`src/data/types.ts` + `schools.ts`）；点击卡片走 `SchoolScene.openUnlockPanel`：看视频解锁（主）/ 灵石招募（备选，缺灵石或缺成就置灰并显示差额）/ 取消。仅 `tapRewardedVideo()` 返回 true 才把职业 id 写进 `unlockedClasses`；中途关闭/失败不发奖。
+- **广告能力探测**（`src/core/tap.ts`）：`hasRewardedVideo()` 认 `window.tap`（TapTap 宿主）和 `window.Android.showRewardedVideo`（安卓原生桥）；原生桥契约：前端 `Android.showRewardedVideo(reqId)` → 原生播完/关闭后 `web.evaluateJavascript("window.__mojianAdResult&&window.__mojianAdResult('reqId', true/false)")`，`true` 才发奖，前端 120s 超时兜底。
+- **当前 APK 未接广告 SDK**：无广告能力时面板显示「暂未接入视频广告」，看视频按钮置灰，灵石招募照常可用（别删这条备选，否则新玩家永远解锁不了傀儡师/刺客）。
+- **真要接 TapADN/Dirichlet**：按 `RELEASE/AD_MONETIZATION.md` 走（建媒体→激励视频推广位→SDK aar→`MainActivity` 实现 `showRewardedVideo`→补 `INTERNET` 与隐私/权限物料）；注意接广告=联网+商业化，TapTap 开放试玩「不联网免备案」口径会失效。
+- **验收**：`node tools/verify-v39.mjs`（无广告环境 / `window.tap` mock / `window.Android` 桥三种环境，含中途关闭不发奖、灵石招募扣费与余额刷新）。
