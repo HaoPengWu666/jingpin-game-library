@@ -125,6 +125,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.5.0 | 行囊 10→40 件 8 页 + 一键拆解、满包【收集】反复提醒、逐层严格递增难度与小兵数量 | `verify-v35.mjs` |
 | v3.6.0 | 双人联机共修（6 位房间号 + WebRTC 点对点 + 房主权威快照同步） | `verify-v36.mjs` |
 | v3.7.0 | 最多 4 人联机大修（选关 / 全员同步进房打 Boss / 结算断线可退出 / 原生剪贴板桥）+ 蛊师万蛊蚀天 | `verify-v37.mjs` |
+| v3.8.0 | TapTap 开放试玩版：联机暂关、20 层专属地图、技能优化、零权限离线 APK | `verify-taptap.mjs` |
 
 ---
 
@@ -145,3 +146,14 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 - **ADV 免费**：个人在小米/OPPO/vivo/荣耀任一开放平台实名认证（身份证+人脸）→ 应用验证 → 上传签名空包 `android-shell/adv-verify-empty.apk`（与正式包包名/签名一致）→ 绑定包名 → 机审即时生效，四家互认。不需要备案、软著、上架。
 - **备案**：官方免费，但需境内接入资源（云服务器/域名）且游戏类通常要版号，个人基本办不下来；未备案只影响安装提示与上架，不影响侧载安装使用。
 - 完整说明见 `RELEASE/ANDROID_INSTALL_COMPLIANCE.md`（含证书指纹、玩家安装说明文案、风险与注意点）。
+
+
+---
+
+## 9. TapTap 开放试玩版（v3.8.0 起）怎么改、怎么验
+
+- **关键开关**：`src/net/coop.ts` 的 `COOP_ENABLED=false`（联机暂关）；`src/data/stages.ts` 的 `PUBLIC_STAGE_CAP=20`（暂开放 20 层，实际值 `PLAYABLE_STAGES`；历史 100 层回归脚本通过 `localStorage.mojian_stage_cap=100` 解锁）。以后开放联机/更多关卡只需改这两个常量并升版本，**不需要重装**。
+- **双包打包**：`bash android-shell/build.sh` 打私发热更版；`TAP_CLEAN=1 bash android-shell/build.sh` 打 TapTap 零权限离线包（`AndroidManifest.taptap.xml` + `assets/web/taptap.txt` + `MainActivity.offlineBuild` 关闭热更请求）。两包同签名、同内置 HTML。
+- **资质**：不联网 + 无内购走「开放试玩」，个人认证开发者免软著/版号/ICP 备案；**若以后把 `COOP_ENABLED` 改回 true，属于「单机改联网」大变动，需按联网游戏办 ICP 核准/备案后再发版**。
+- **验收**：`node tools/verify-taptap.mjs`（20 关上限、零外部请求、1~20 层逐层实测、技能优化、0 console error）；改上限/联机开关/技能/打包后必须跑它 + 全链回归。
+- **提审材料**：`RELEASE/TAPTAP_SUBMIT_GUIDE.md` 列出后台步骤与所有本地文件路径；截图可用 `node tools/record_taptap_shots.mjs` 重拍，实机录屏用 `node tools/record_taptap_video.mjs` 重录。
