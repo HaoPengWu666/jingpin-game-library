@@ -99,7 +99,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 # ④ 核对 dist、线上、APK 内置包三处 MD5 一致
 ```
 
-当前 APK：**v3.10.0 / versionCode 35**（`/workspace/墨剑问仙-安卓版-v3.10.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.10.0.apk`）。
+当前 APK：**v3.11.0 / versionCode 36**（`/workspace/墨剑问仙-安卓版-v3.11.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.11.0.apk`）。
 
 ---
 
@@ -128,6 +128,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.8.0 | TapTap 开放试玩版：联机暂关、20 层专属地图、技能优化、零权限离线 APK | `verify-taptap.mjs` |
 | v3.9.0 | 现有灵石 HUD（右上角图标+余额 / 底部现有灵石）、傀儡师·刺客看视频解锁（`unlockByAd`）+ 广告原生桥接位 | `verify-v39.mjs` |
 | v3.10.0 | 蛊师技能重做（2 大蛊虫爆开留毒域+小蛊虫 / 大招大毒域+5 只放射蛊虫）、职业重排（蛊修看视频解锁压轴、刺客前置 300）、难度上调（每大关 10 层升序 + 守关 Boss 更硬）、看视频复活每局 2 次 | `verify-v310.mjs` |
+| v3.11.0 | 灵力经济收紧（回蓝 2.2/s、击杀 3、灵露小怪 0.8%/精英 12%、瓶回 40%）、新增回灵成长（天赋「吐纳」+ 装备词缀「回灵」） | `verify-v311.mjs` |
 
 ---
 
@@ -180,3 +181,14 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 - **难度曲线**（`src/data/stages.ts`）：`stageHpMult = 0.9*1.032^(f-1)*(1+0.024*(step-1))*1.22^chap`，`stageDmgMult = 0.85*1.026^(f-1)*(1+0.022*(step-1))*1.22^chap`；必须保持跨关倍率足够大才能 10→11 层单调（改参数后用 `verify-v310` 的单调断言校验）。Boss 本体在第 4 层起额外 `bossTune=1.08`（`spawnBoss`）。20 层约 ×2.43 血 / ×2.02 伤（v3.9 为 ×2.11 / ×1.68）。
 - **看视频复活**：`AD_REVIVE_MAX = 2`（`balance.ts`），`RunState.adReviveLeft` 随存档；`GameScene.onPlayerDown()` 先消耗功法/天赋的 `reviveLeft`（九转还魂），再判断 `netMode==='offline' && adReviveLeft>0 && hasRewardedVideo()` → `phase='dead'` + `overlayKind='revive'` + `openRevivePanel()`；`step()` 在 `phase==='dead' && overlayKind==='revive'` 时直接 return（暂停 `clearTimer`，否则会 1.25s 自动结算）。「看视频复活」看完才 `adReviveLeft--` 并 `doAdRevive()`（半血 + 1.6s 无敌 + 震退）；失败重开面板不扣次数；「接受陨落」→ `finishRun(false)`。**无广告能力或次数用尽时不弹面板**，保持原 1.25s 死亡结算（旧回归脚本依赖此行为）。
 - **验收**：`node tools/verify-v310.mjs`（A 数据/B 选角顺序/C 蛊师技能实测/D 广告复活全流程/D2 无广告/D 接受陨落/E 0 报错）与 `verify-v39.mjs`（灵石 HUD + 蛊修看视频解锁）必跑。
+
+---
+
+## 12. 灵力（蓝条）经济与后期回灵成长（v3.11.0 起）
+
+- **基础数值**（`src/data/balance.ts#MP`）：`regen 2.2/s`、`killGain 3`、`skillCost 20`、`potionPct 0.4`、`dropNormal 0.008`、`dropElite 0.12`、`dropBoss 1`。无击杀空蓝到能放技能约 9.1 秒（v3.10 是 5 秒），技能不再能无限连放，要靠平 A 过渡。
+- **掉落位**（`GameScene.onEnemyDeath`）：普通怪与精英统一走 `MP.dropNormal / MP.dropElite` 一次判定；精英不再有旧版 `dr > 0.7` 的第二层 30% 掉蓝。灵箱（`onChest` 附近）概率改为 回血 44% / 灵露 18% / 灵石 38%；Boss 仍必掉灵露。
+- **回灵成长**：`Mods.mpRegenPct` → `Derived.mpRegenMult = 1 + mpRegenPct`，同时作用于 自然回蓝、击杀回蓝、灵露单瓶回复量（灵露只吃一半加成：`potionPct * (1 + 0.5*(mult-1))`）。来源：通用天赋 `t_mp`「吐纳」（180 灵石，+30%，3★ +48%）；装备词缀 `mpRegenPct`「回灵」（灵戒/玉佩，`items.ts`，cost 1.2）。
+- **天赋页布局**：通用页从 12 → 13 节点，改为 4 列 × 4 行（`w=144 h=64`，列距 154、行距 68、首卡中心 `(90,117)`，说明 9px）；改通用节点顺序/数量必须同步 `TalentScene` 坐标、`MenuScene` 的 `TALENTS.length` 与 `verify-v24.mjs` 的点击坐标 `(90,117)`。新增 4 字名 + 3 位数价格时注意卡片首行会挤，说明文案控制在两行内。
+- **文案同步**：`HelpScene` 灵力条目、`lore.ts` 不变；`STORE/TAPTAP_SUBMIT_GUIDE/SUBMIT_CHECKLIST/AD_MONETIZATION` 已按 v3.11 口径更新。
+- **验收**：`node tools/verify-v311.mjs`（A 数据 / B 实战自然回蓝·击杀回蓝·小怪与精英掉蓝阈值 / C 蓝不足放不出技能 / D 点亮「吐纳」后回蓝 ×1.3 / E 0 报错）；单测 `tests/mana.test.ts`。
