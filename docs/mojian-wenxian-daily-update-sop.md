@@ -99,7 +99,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 # ④ 核对 dist、线上、APK 内置包三处 MD5 一致
 ```
 
-当前 APK：**v3.13.0 / versionCode 39**（热更修复重打包）（`/workspace/墨剑问仙-安卓版-v3.13.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.13.0.apk`）。
+当前 APK：**v3.13.0 / versionCode 40**（国内直连热更加固重打包）（`/workspace/墨剑问仙-安卓版-v3.13.0.apk`；TapTap 提审包为 `/workspace/墨剑问仙-TapTap试玩-v3.13.0.apk`）。
 
 ---
 
@@ -130,7 +130,7 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 | v3.10.0 | 蛊师技能重做（2 大蛊虫爆开留毒域+小蛊虫 / 大招大毒域+5 只放射蛊虫）、职业重排（蛊修看视频解锁压轴、刺客前置 300）、难度上调（每大关 10 层升序 + 守关 Boss 更硬）、看视频复活每局 2 次 | `verify-v310.mjs` |
 | v3.11.0 | 灵力经济收紧（回蓝 2.2/s、击杀 3、灵露小怪 0.8%/精英 12%、瓶回 40%）、新增回灵成长（天赋「吐纳」+ 装备词缀「回灵」） | `verify-v311.mjs` |
 | v3.12.0 | 蛊师一技能基础只留 1 片毒域（1 只大蛊虫），额外毒域改由蛊修天赋「叠蛊」逐星叠加（1★ 2 片 → 3★ 4 片）；天赋树 35 节点、职业页单行居中 | `verify-v312.mjs` |
-| v3.13.0 | 行囊装备「查看详情」：选中后底行即显示全部词缀名与机制名，点「查看详情」展开紧凑详情卡看全词缀说明/仙品机制/风味，卡内可直接装备·卸下·拆解·收起；热更壳加固（清单多源取最高版本 + CDN 镜像一致性自检），versionCode 39 | `verify-v313.mjs` + `verify-hotupdate.mjs` |
+| v3.13.0 | 行囊装备「查看详情」：选中后底行即显示全部词缀名与机制名，点「查看详情」展开紧凑详情卡看全词缀说明/仙品机制/风味，卡内可直接装备·卸下·拆解·收起；热更壳加固（清单多源取最高版本 + 国内直连镜像优先 + sha256 校验 + 全镜像一致性自检），versionCode 40 | `verify-v313.mjs` + `verify-hotupdate.mjs` |
 
 ---
 
@@ -238,3 +238,35 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
   4. `verify-hotupdate.mjs` 新增 A 段壳断言与 **D 段「全部 4 个清单源 + 4 个游戏包源与本地 dist 字节一致」**，发版前即发现陈旧镜像并打印 purge 命令。
 - **发版必做**：每次更新 `game-version.json` / `games/mojian-wenxian.html` 后，先跑 `node tools/verify-hotupdate.mjs`；若 D 段报 jsDelivr 不一致，先执行上面两条 purge 再重跑，必须 ALL PASS 才算发版完成。GitHub Pages 部署本身有约 1 分钟延迟，刚 push 后需等清单生效再验。
 - **上架口径（务必区分）**：TapTap 提审包是**零权限离线包**（无 INTERNET、无热更代码），上架后玩家**不会热更新**，每次更新都要重新打包提审 APK，玩家在 TapTap 商店点更新；私发热更版（带 INTERNET）才走上述热更链路。
+
+---
+
+## 16. 国内直连热更加速与 sha256 校验（v3.13.0 / versionCode 40，2027-01-02）
+
+- **玩家实测反馈**：开代理后不到 1 分钟就更新成功，国内直连却一直更不了 → 根因是普通玩家国内直连 GitHub Pages / raw.githubusercontent.com 经常超时，旧壳 4 个清单源全在国外（且 jsDelivr @main 清单缓存极顽固）。
+- **国内免费托管调研结论（2027-01）**：Gitee Pages 已下线、CODING Pages 退市（2028-09 全停）；腾讯云 EdgeOne Pages 免费版默认域名大陆访问 401（仅 3 小时预览链接）、CloudBase 默认域名限速 10KB/s 且免费体验环境缩水；国内节点绑自定义域名一律要 ICP 备案。因此「免费 + 免实名 + 免备案 + 长期稳定直链」的国内自建托管并不存在，**接国内可直连的免费 CDN / raw 加速镜像转发同一个 GitHub 仓库**是零成本且马上生效的方案。
+- **实测国内源（清单 + 7,917,830 B 游戏包与本地 `dist/index.html` 字节完全一致）**：
+  | 源 | 清单耗时 | 游戏包耗时 | 说明 |
+  |---|---|---|---|
+  | `gh-proxy.com`（转发 raw） | 1.8s | 28.8s | 实时 raw，无 @main 陈旧缓存，清单首选 |
+  | `ghproxy.net`（转发 raw） | 2.6s | 大包超时 | 清单备份，不做下载源 |
+  | `fastly.jsdelivr.net` | 1.5s | 0.6s | 官方 jsDelivr 节点，游戏包下载首选 |
+  | `testingcf.jsdelivr.net` | 1.6s | 0.6s | 官方 CDN 节点 |
+  | `jsd.onmicrosoft.cn` | 0.9s | 1.1s | 国内社区 .cn 镜像 |
+  | `gcore.jsdelivr.net` | 1.3s | 9.3s | 官方 CDN 节点 |
+- **壳实现（`MainActivity.java`，versionCode 40）**：
+  1. `MANIFEST_URLS` 9 源：2 个实时 raw 加速 → 4 个 jsDelivr 家族国内 CDN → GitHub Pages / jsDelivr / raw；`GAME_URL_TEMPLATES` 8 源按下载速度排序；
+  2. `fetchBestManifest()` 取「最高版本，同版本优先带 sha256」的清单 → 任何陈旧 CDN 清单（如缓存旧版无 sha256）都不会拖累更新；
+  3. `candidateGameUrls()` 按命中清单的同 host 优先，再铺开全部国内+国外游戏包源；
+  4. **清单新增 `sha256` 字段**（见 `tools/write_manifest.mjs`，发版自动生成），壳端 `looksLikeGame` 严格比对 SHA-256，第三方镜像注入/篡改/截断一律拒绝并自动换源；老清单无 sha256 时退化为体积+入口+版本号校验。
+- **发版必做（每次更新线上文件后）**：
+  ```bash
+  node tools/write_manifest.mjs                       # 由 dist/index.html 生成含 sha256 的 game-version.json
+  cp dist/index.html /workspace/jgl-repo/games/mojian-wenxian.html
+  # 推送后等 GitHub Pages 生效（约 1 分钟），再执行：
+  for p in game-version.json games/mojian-wenxian.html; do
+    curl -s "https://purge.jsdelivr.net/gh/HaoPengWu666/jingpin-game-library@main/$p"
+  done
+  node tools/verify-hotupdate.mjs                     # 必须 ALL PASS
+  ```
+- **旧壳升级说明**：已装 v3.7.0 / versionCode 36~39 的旧壳代码里只有国外源，国内直连仍可能超时；**让用户重装一次 versionCode 40 热更版 APK（同签名，存档保留）**即可长期国内直连自动热更。TapTap 上架包仍是零权限离线包，不走热更，每次发版需重新提审 APK。
