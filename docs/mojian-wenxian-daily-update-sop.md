@@ -135,3 +135,13 @@ cp /workspace/墨剑问仙-安卓版.apk /workspace/jgl-repo/download/墨剑问�
 - **关键约束**：WebRTC 需要 HTTPS 或 localhost；实测 APK 的 `file://` 页面也能建 DataChannel（`connected/open`），公共信令国内可达。PeerJS 已于 2023-12 停免费 TURN，对称 NAT/严格 CGNAT 可能连不上；手机切后台会挂起 JS，需保持亮屏并做断线提示。
 - **验收**：`node tools/verify-v36.mjs`（双人基础链路）与 **`node tools/verify-v37.mjs`**（4 人全场景：建房加入、剪贴板真实写入与失败兜底、选关、职业互相同步、同 seed 开局、换房与 Boss 全员同步、通关结算与断线按钮可点退出、蛊师新技能、0 console error）；改联机/复制/蛊师代码后必须跑它们 + 全链回归。
 - **v3.7.0 关键修复**：① 安卓壳 `MainActivity.java` 必须保留 `Android.copyText` 原生桥，否则 APK `file://` 复制房间号会假成功；② 房主 `enterRoom` 末尾要调 `coopOnHostRoomEnter` 并立即强制推一帧快照，客机才会同步换房/刷怪；③ 联机绝不读写单机存档，否则房主恢复旧档导致地图与客机不一致；④ 结算/暂歇/断线三类面板都必须有可点退出按钮。
+
+---
+
+## 8. 安卓安装提示「未备案 / 未验证 / 有风险」（签名的铁律）
+
+- **三套机制互相独立**：① 工信部 App 备案 → 安装器提示「未核准(备案)」；② 2026-11 四家厂商（OPPO/vivo/小米/荣耀）上线的 **ADV 侧载开发者身份验证** → 提示「未验证/身份未经核实/签名来源不明」；③ 厂商安全扫描/纯净模式 → 「未经安全审核」。做完 ADV 不会自动消掉备案提示，反之亦然。
+- **签名永久固定**：发布签名在 `android-shell/mojian-release.keystore`（`key0`，口令见私有仓库文档；`/tmp/admin.keystore` 是同内容旧副本）。**keystore 丢失 = 再也无法覆盖安装**，改签名/改包名都要重新做 ADV 验证。
+- **ADV 免费**：个人在小米/OPPO/vivo/荣耀任一开放平台实名认证（身份证+人脸）→ 应用验证 → 上传签名空包 `android-shell/adv-verify-empty.apk`（与正式包包名/签名一致）→ 绑定包名 → 机审即时生效，四家互认。不需要备案、软著、上架。
+- **备案**：官方免费，但需境内接入资源（云服务器/域名）且游戏类通常要版号，个人基本办不下来；未备案只影响安装提示与上架，不影响侧载安装使用。
+- 完整说明见 `RELEASE/ANDROID_INSTALL_COMPLIANCE.md`（含证书指纹、玩家安装说明文案、风险与注意点）。
